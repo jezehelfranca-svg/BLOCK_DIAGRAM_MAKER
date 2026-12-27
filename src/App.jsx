@@ -72,6 +72,7 @@ export default function App() {
   const [activeSheetId, setActiveSheetId] = useState(project.sheets[0].id);
   const [selection, setSelection] = useState(null);
   const [activeTab, setActiveTab] = useState('diagram');
+  const [gridTab, setGridTab] = useState('equipment'); // 'equipment' | 'cables' | 'opc' | 'boq'
   const [paletteQuery, setPaletteQuery] = useState('');
   const [paletteSubsystem, setPaletteSubsystem] = useState('');
   const [dialog, setDialog] = useState(null);
@@ -199,6 +200,7 @@ export default function App() {
   const selectFinding = useCallback((finding) => {
     if (!finding.sheetId) {
       setActiveTab('register');
+      setGridTab('equipment');
       notify('That item is not placed on any sheet; use "Place" in the Equipment Register.', 'info');
       return;
     }
@@ -429,7 +431,8 @@ export default function App() {
         <div className="brand"><span className="logo">HEC</span><div><strong>HEC Telecom Block Diagram Studio</strong><small>Multi-sheet engineering block diagrams · derived off-page connectors</small></div></div>
         <div className="top-actions">
           <button type="button" className={activeTab === 'diagram' ? 'active' : ''} onClick={() => setActiveTab('diagram')}>Diagram</button>
-          <button type="button" className={activeTab === 'register' ? 'active' : ''} onClick={() => setActiveTab('register')}>Register{unplacedCount ? ` (${unplacedCount} unplaced)` : ''}</button>
+          <button type="button" className={activeTab === 'register' && gridTab !== 'cables' ? 'active' : ''} onClick={() => { setActiveTab('register'); if (gridTab === 'cables') setGridTab('equipment'); }}>Register{unplacedCount ? ` (${unplacedCount} unplaced)` : ''}</button>
+          <button type="button" className={activeTab === 'register' && gridTab === 'cables' ? 'active' : ''} onClick={() => { setActiveTab('register'); setGridTab('cables'); }}>Cable Schedule ({project.db.connections.length})</button>
           <button type="button" disabled={!canUndo(history)} onClick={undo}>Undo</button>
           <button type="button" disabled={!canRedo(history)} onClick={redo}>Redo</button>
           <button type="button" onClick={() => setDialog('sources')}>Sources</button>
@@ -470,6 +473,8 @@ export default function App() {
               onJump={jumpTo}
               onSelectConnection={selectConnection}
               onPlace={placeHere}
+              activeTab={gridTab}
+              onTabChange={setGridTab}
             />
           )
           : (
@@ -546,6 +551,7 @@ export default function App() {
               onAddBends={addRouteBends}
               onAutoStraighten={straighten}
               onRemove={removeSelection}
+              onOpenCableSchedule={() => { setActiveTab('register'); setGridTab('cables'); }}
             />
           </div>
         )}

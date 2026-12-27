@@ -4,6 +4,10 @@ import { createConnection, deriveCrossSheetOpcs } from '../core/projection.js';
 import { LOOSE_HANDLES } from './nodes/TelecomNode.jsx';
 import { Field } from './dialogs/index.js';
 import { ceilHundredths } from './edges/format.js';
+import { roundUpHundredth, roundUpWhole } from '../core/calculators.js';
+import {
+  ARMOUR_TYPES, FIRE_RATINGS, ROUTE_CLASSES, TERMINATION_TYPES, VOLTAGE_RATINGS, applyCableMaterialToConnection, computeCableMtoMetrics, getCableCatalog,
+} from '../core/cableMeta.js';
 
 const LOOSE_IDS = LOOSE_HANDLES.map(([id]) => id);
 const LINE_STYLES = ['solid', 'dashed', 'dotted', 'dashdot'];
@@ -41,6 +45,28 @@ function MtoProvenance({ link, kind }) {
   );
 }
 
+const LENGTH_SOURCE_BADGE = { MTO: 'mto-badge-mto', ESTIMATED: 'mto-badge-estimated', UNKNOWN: 'mto-badge-unknown' };
+
+/** Closed picklist field; a stored value that is not on the list stays selectable so nothing is silently dropped. */
+function PickField({
+  label, value, options, onChange,
+}) {
+  const current = value ?? '';
+  const list = current && !options.includes(current) ? [current, ...options] : options;
+  return (
+    <Field label={label}>
+      <select value={current} onChange={(e) => onChange(e.target.value)}>
+        <option value="">—</option>
+        {list.map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </Field>
+  );
+}
+
+function ReadOnlyField({ label, children, title }) {
+  return <div className="field readonly-field" title={title}><span>{label}</span><strong>{children}</strong></div>;
+}
+
 function ColorField({ label, value, onChange, fallback = '#2563eb' }) {
   const hex = /^#[0-9a-f]{6}/i.test(value || '') ? value.slice(0, 7) : fallback;
   return <Field commitOnBlur label={label} type="color" value={hex} onChange={onChange} />;
@@ -56,7 +82,7 @@ function LineStyleField({ value, onChange }) {
  * Elements/cables in a locked subsystem are shown read-only.
  */
 export default function PropertiesInspector({
-  selection, project, sheetId, commit, lockedSubsystems = [], onJump, onPlace, onAddBends, onAutoStraighten, onRemove,
+  selection, project, sheetId, commit, lockedSubsystems = [], onJump, onPlace, onAddBends, onAutoStraighten, onRemove, onOpenCableSchedule,
 }) {
   const { db } = project;
   const sheet = project.sheets.find((s) => s.id === sheetId);
@@ -203,36 +229,115 @@ export default function PropertiesInspector({
   const tagOf = (id) => db.elements.find((e) => e.id === id)?.tag || id;
   const bends = sheet?.edgeWaypoints[conn.id]?.length || 0;
   const subcircuits = SUBCIRCUITS.includes(conn.subcircuitId) ? SUBCIRCUITS : [...SUBCIRCUITS, conn.subcircuitId];
+  const md = conn.metadata || {};
+  const m = computeCableMtoMetrics(conn);
+  const catalog = getCableCatalog(db.customMaterials);
+  const mtoLocked = m.lengthSource === 'MTO';
+  const setMeta = (key, value) => commit((d) => {
+    const c = d.db.connections.find((x) => x.id === conn.id);
+    if (!c) return;
+    const next = { ...(c.metadata || {}) };
+    if (value === null || value === undefined || value === '') delete next[key]; else next[key] = value;
+    c.metadata = next;
+  });
+  const metaText = (label, key) => <Field commitOnBlur label={label} value={md[key] ?? ''} onChange={(v) => setMeta(key, v.trim())} />;
+  const metaNumber = (label, key, { positive = false } = {}) => (
+    <Field
+      commitOnBlur
+      label={label}
+      type="number"
+      value={md[key] ?? ''}
+      onChange={(v) => { if (v === '') setMeta(key, null); else if (Number.isFinite(Number(v)) && (positive ? Number(v) > 0 : Number(v) >= 0)) setMeta(key, Number(v)); }}
+    />
+  );
+  const metaPick = (label, key, options) => <PickField label={label} value={md[key]} options={options} onChange={(v) => setMeta(key, v)} />;
+  const area = m.areaMm2 === null ? null : roundUpHundredth(m.areaMm2);
+  const mtoRouteTags = Array.isArray(conn.mtoLink?.containmentTags) ? conn.mtoLink.containmentTags : [];
+  const routeTagsText = Array.isArray(md.routeTags) ? md.routeTags.join(' > ') : (md.routeTags ?? '');
   return (
     <aside className="properties">
       <h3>Connection</h3>
       <div className="muted">{tagOf(conn.fromElementId)} → {tagOf(conn.toElementId)}</div>
+      {onOpenCableSchedule && <button type="button" className="secondary full-width" onClick={onOpenCableSchedule}>View in Cable Schedule →</button>}
       {endLocked && lockNotice}
       <fieldset className="inspector-fields" disabled={endLocked}>
-        <Field commitOnBlur label="Link Tag / Label" value={conn.tag} onChange={(v) => set({ tag: v })} />
-        <Field commitOnBlur label="Medium" value={conn.medium} onChange={(v) => set({ medium: v })} />
+        <div className="section-title">1 · Cable Identity &amp; Material</div>
+        <Field commitOnBlur label="Cable No. (Tag)" value={conn.tag} onChange={(v) => set({ tag: v })} />
+        <Field label="Cable Material Preset">
+          <select
+            value={md.materialKey && catalog.some((c) => c.key === md.materialKey) ? md.materialKey : ''}
+            onChange={(e) => {
+              const mat = catalog.find((c) => c.key === e.target.value);
+              if (mat) commit((d) => { const c = d.db.connections.find((x) => x.id === conn.id); if (c) applyCableMaterialToConnection(c, mat, { overwrite: true }); });
+            }}
+          >
+            <option value="">{md.materialKey ? `Custom (${md.materialKey})` : 'Apply a cable material…'}</option>
+            {catalog.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
+          </select>
+        </Field>
+        {metaText('Subsystem', 'subsystem')}
         <Field commitOnBlur label="Service" value={conn.service} onChange={(v) => set({ service: v })} />
-        <Field commitOnBlur label="Cable Type" value={conn.cableType} onChange={(v) => set({ cableType: v })} />
-        <Field commitOnBlur label="OD (mm)" type="number" value={conn.cableOdMm ?? ''} onChange={(v) => { if (isNumberText(v)) set({ cableOdMm: numberOrNull(v) }); }} />
-        <Field commitOnBlur label="Cores" type="number" value={conn.cores ?? ''} onChange={(v) => { if (isNumberText(v)) set({ cores: numberOrNull(v) }); }} />
+        <Field commitOnBlur label="Medium" value={conn.medium} onChange={(v) => set({ medium: v })} />
+        <Field commitOnBlur label="Cable Type / Spec" value={conn.cableType} onChange={(v) => set({ cableType: v })} />
         <Field commitOnBlur label="Status" value={conn.status} onChange={(v) => set({ status: v })} />
         <Field commitOnBlur label="Source Reference" value={conn.sourceRef} onChange={(v) => set({ sourceRef: v })} />
-        <div className="section-title">Circuit</div>
+
+        <div className="section-title">2 · Physical Construction &amp; Sizing</div>
+        {metaText('Conductor Spec', 'conductorSpec')}
+        <Field commitOnBlur label="Cores" type="number" value={conn.cores ?? ''} onChange={(v) => { if (isNumberText(v)) set({ cores: numberOrNull(v) }); }} />
+        <Field commitOnBlur label="OD (mm)" type="number" value={conn.cableOdMm ?? ''} onChange={(v) => { if (isNumberText(v)) set({ cableOdMm: numberOrNull(v) }); }} />
+        <ReadOnlyField label="Cross-Section Area (mm²)" title="Circular cross-section from the OD, rounded up to 0.01">{area === null ? '—' : area}</ReadOnlyField>
+        {metaPick('Route Class', 'routeClass', ROUTE_CLASSES)}
+        {metaPick('Voltage Rating', 'voltageRating', VOLTAGE_RATINGS)}
+        {metaPick('Armour Type', 'armourType', ARMOUR_TYPES)}
+        {metaPick('Fire Rating', 'fireRating', FIRE_RATINGS)}
+
+        <div className="section-title">3 · Cable MTO &amp; Routing</div>
+        {metaNumber('Parallel Runs (Qty)', 'quantity', { positive: true })}
+        {mtoRouteTags.length
+          ? <ReadOnlyField label="Containment Route Tags" title="Containment route from the MTO link (read-only)">{mtoRouteTags.join(' > ')}</ReadOnlyField>
+          : (
+            <Field
+              commitOnBlur
+              label="Containment Route Tags"
+              value={routeTagsText}
+              onChange={(v) => { const tags = v.split(/[>,›]/).map((t) => t.trim()).filter(Boolean); setMeta('routeTags', tags.length ? tags : null); }}
+            />
+          )}
+        {mtoLocked
+          ? <ReadOnlyField label="Design / Estimated Length (m)" title="Calibrated MTO length (includes route allowance); read-only">{ceilHundredths(m.baseLengthM)}</ReadOnlyField>
+          : metaNumber('Design / Estimated Length (m)', 'designLengthM')}
+        {mtoLocked
+          ? <ReadOnlyField label="Allowance (m)" title="Route allowance from the MTO link; already part of the MTO length">{m.allowanceM === null ? '—' : ceilHundredths(m.allowanceM)}</ReadOnlyField>
+          : metaNumber('Allowance (m)', 'allowanceLengthM')}
+        {metaNumber('Slack (m)', 'slackM')}
+        {metaNumber('Waste (%)', 'wastePct')}
+        <ReadOnlyField label="MTO Takeoff Length (m)" title="(Base + allowance) × (1 + waste %) + slack, × parallel runs; rounded up once to whole metres">
+          {m.totalTakeoffM === null ? '—' : roundUpWhole(m.totalTakeoffM)} <span className={`mto-badge ${LENGTH_SOURCE_BADGE[m.lengthSource]}`}>{m.lengthSource}</span>
+        </ReadOnlyField>
+        {metaText('WBS Code', 'wbsCode')}
+        {metaText('CAD Layer', 'cadLayer')}
+        {metaPick('From Termination', 'terminationFrom', TERMINATION_TYPES)}
+        {metaPick('To Termination', 'terminationTo', TERMINATION_TYPES)}
+        {metaText('Remarks', 'remarks')}
+
+        <div className="section-title">4 · Circuit &amp; Ports</div>
         <Field commitOnBlur label="Panel Circuit" value={conn.panelCircuit} onChange={(v) => set({ panelCircuit: v })} />
         <Field label="Subcircuit"><select value={conn.subcircuitId} onChange={(e) => set({ subcircuitId: e.target.value })}>{subcircuits.map((s) => <option key={s} value={s}>{s || '—'}</option>)}</select></Field>
         <label className="field check"><input type="checkbox" checked={conn.loopReturn === true} onChange={(e) => set({ loopReturn: e.target.checked })} /><span>Loop Return</span></label>
-        <div className="section-title">Connection ports</div>
         {portSelect('Source Port', 'fromPortId', conn.fromElementId)}
         {portSelect('Destination Port', 'toPortId', conn.toElementId)}
-        <div className="section-title">Cable appearance</div>
-        <ColorField label="Line Color" value={conn.lineColor} onChange={(v) => set({ lineColor: v })} />
-        <LineStyleField value={conn.lineStyle} onChange={(v) => set({ lineStyle: v })} />
-        <Field commitOnBlur label="Line Width" type="number" value={conn.lineWidth} onChange={(v) => { if (Number(v) > 0) set({ lineWidth: Number(v) }); }} />
-        <div className="section-title">Route editing</div>
-        <div className="muted">{bends ? `${bends} route bend${bends === 1 ? '' : 's'} · drag the yellow grips, double-click a grip to remove it.` : 'Automatic orthogonal route.'}</div>
-        <button type="button" className="secondary full-width" onClick={() => onAddBends(conn.id)}>Add Route Bends</button>
-        <button type="button" className="secondary full-width" disabled={!bends} onClick={() => onAutoStraighten(conn.id)}>Auto Straighten</button>
-        <button type="button" className="danger full-width" onClick={() => onRemove(true)}>Delete Link</button>
+
+        <details className="inspector-details">
+          <summary>5 · Line Appearance &amp; Route Bends</summary>
+          <ColorField label="Line Color" value={conn.lineColor} onChange={(v) => set({ lineColor: v })} />
+          <LineStyleField value={conn.lineStyle} onChange={(v) => set({ lineStyle: v })} />
+          <Field commitOnBlur label="Line Width" type="number" value={conn.lineWidth} onChange={(v) => { if (Number(v) > 0) set({ lineWidth: Number(v) }); }} />
+          <div className="muted">{bends ? `${bends} route bend${bends === 1 ? '' : 's'} · drag the yellow grips, double-click a grip to remove it.` : 'Automatic orthogonal route.'}</div>
+          <button type="button" className="secondary full-width" onClick={() => onAddBends(conn.id)}>Add Route Bends</button>
+          <button type="button" className="secondary full-width" disabled={!bends} onClick={() => onAutoStraighten(conn.id)}>Auto Straighten</button>
+          <button type="button" className="danger full-width" onClick={() => onRemove(true)}>Delete Link</button>
+        </details>
       </fieldset>
       <MtoProvenance link={conn.mtoLink} kind="connection" />
     </aside>

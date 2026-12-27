@@ -56,6 +56,19 @@ export function exportD24CableScheduleCsv(project) {
 const libraryByKey = new Map((coreLibrary.materials || []).map((m) => [m.key, m]));
 const keyOfMaterialId = (id) => String(id ?? '').replace(/^(?:LIB|MTO):/, '');
 
+// Cable engineering metadata carried through the seed. Only fields the user actually set are emitted, and the
+// seed never carries a length: designLengthM is a designer estimate, not a measurement, so it stays out.
+const CABLE_META_FIELDS = ['subsystem', 'routeClass', 'conductorSpec', 'armourType', 'fireRating', 'voltageRating', 'cadLayer', 'terminationFrom', 'terminationTo', 'wbsCode', 'remarks'];
+const CABLE_META_NUMBERS = ['quantity', 'slackM', 'wastePct'];
+
+function cableMetaOf(c) {
+  const md = c.metadata && typeof c.metadata === 'object' ? c.metadata : {};
+  const out = {};
+  for (const k of CABLE_META_FIELDS) if (typeof md[k] === 'string' && md[k].trim()) out[k] = md[k];
+  for (const k of CABLE_META_NUMBERS) if (typeof md[k] === 'number' && Number.isFinite(md[k])) out[k] = md[k];
+  return out;
+}
+
 /**
  * Logical-only MTO seed: devices, cables and materials with NO coordinates and NO lengths. Importing it into
  * Ultimate MTO therefore starts uncalibrated; the drafter places and measures in the MTO app.
@@ -113,12 +126,16 @@ export function buildMtoLogicalSeed(project) {
       fromTag: tagOf.get(c.fromElementId) ?? '',
       toTag: tagOf.get(c.toElementId) ?? '',
       materialKey: c.metadata?.materialKey ?? '',
+      medium: c.medium ?? '',
+      service: c.service ?? '',
       cableType: c.cableType,
       cableOdMm: c.cableOdMm ?? null,
+      cores: c.cores ?? null,
       panelCircuit: c.panelCircuit,
       subcircuitId: c.subcircuitId,
       loopReturn: c.loopReturn === true,
       containmentTags: Array.isArray(c.mtoLink?.containmentTags) ? [...c.mtoLink.containmentTags] : [],
+      ...cableMetaOf(c),
     })),
     tagConvention: db.tagConvention ? structuredClone(db.tagConvention) : null,
     libraryRef: db.libraryRef ? structuredClone(db.libraryRef) : null,

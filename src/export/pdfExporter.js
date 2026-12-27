@@ -12,7 +12,7 @@ import {
   buildSheetScene, selectSheets, clip, textLines, parseColor, safeColor, inkColor,
 } from './sheetScene.js';
 import { polylineToSvgPathWithJumpers } from '../core/routing.js';
-import { buildEquipmentRows, buildCableRows } from './csvExporter.js';
+import { buildEquipmentRows, buildCableRows, CABLE_COLUMN } from './csvExporter.js';
 
 export const PDF_SCHEDULE_ROWS_PER_PAGE = 28;
 const A4_LANDSCAPE = { w: 842, h: 595 };
@@ -287,13 +287,13 @@ const EQUIPMENT_COLS = [
   { name: 'Grid', width: 62, get: (r) => r[10] },
 ];
 const CABLE_COLS = [
-  { name: 'Cable No.', width: 115, get: (r) => r[0] },
-  { name: 'From', width: 135, get: (r) => r[1] },
-  { name: 'To', width: 135, get: (r) => r[2] },
-  { name: 'Cable Type', width: 140, get: (r) => r[7] },
-  { name: 'OD (mm)', width: 54, get: (r) => r[8] },
-  { name: 'Medium / Service', width: 150, get: (r) => [r[5], r[6]].filter(Boolean).join(' / ') },
-  { name: 'Length (m)', width: 70, get: (r) => r[14] },
+  { name: 'Cable No.', width: 115, get: (r) => r[CABLE_COLUMN['Cable No.']] },
+  { name: 'From', width: 135, get: (r) => r[CABLE_COLUMN.From] },
+  { name: 'To', width: 135, get: (r) => r[CABLE_COLUMN.To] },
+  { name: 'Cable Type', width: 140, get: (r) => r[CABLE_COLUMN['Cable Type']] },
+  { name: 'OD (mm)', width: 54, get: (r) => r[CABLE_COLUMN['OD (mm)']] },
+  { name: 'Medium / Service', width: 150, get: (r) => [r[CABLE_COLUMN.Medium], r[CABLE_COLUMN.Service]].filter(Boolean).join(' / ') },
+  { name: 'Takeoff (m)', width: 70, get: (r) => r[CABLE_COLUMN['MTO Takeoff (m)']] },
 ];
 
 function schedulePages(title, projectLine, columns, rows, pageCount) {

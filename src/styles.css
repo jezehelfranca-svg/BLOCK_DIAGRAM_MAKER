@@ -196,3 +196,31 @@
 .export-modal{width:min(640px,94vw)}.export-formats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.export-formats button{background:#172942;color:#e7eefb;border:1px solid #315071;border-radius:6px;padding:7px 10px;cursor:pointer;font-size:11px}.export-formats button.active,.export-formats button:hover{background:#1d4ed8}.export-hint{color:#93a4bd;font-size:11px;margin:4px 0 10px}.export-group{border:1px solid #2b3c58;border-radius:8px;margin:0 0 10px;padding:6px 10px 8px;display:grid;gap:4px}.export-group legend{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#60a5fa;padding:0 4px}.export-choice{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 2px;cursor:pointer}.export-choice input{width:auto!important;margin:0!important}.export-choice.active{color:#dbeafe;font-weight:600}.export-warnings{background:#3a2a0b;border:1px solid #ca8a04;color:#fde68a;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:11px}.export-warnings ul{margin:6px 0;padding-left:18px;display:grid;gap:3px}.export-warnings .field.check{margin:6px 0 0}
 
 @media(max-width:760px){.palette-panel,.design-explorer{display:none}}
+
+/* Milestone 2: Cable Schedule / Cable MTO workbench + connection inspector */
+.mto-kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.mto-kpi{background:#0e2038;border:1px solid #315071;border-radius:8px;padding:7px 11px;min-width:0}
+.mto-kpi span{display:block;color:#93a4bd;font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.mto-kpi strong{display:block;font-size:19px;color:#e7eefb;font-variant-numeric:tabular-nums}
+.cable-toolbar{flex-wrap:wrap}.cable-toolbar input{min-width:240px}.toolbar-spacer{flex:1}
+.cable-toolbar button.active{background:#1d4ed8;border-color:#3b82f6}
+.add-cable-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#0e2038;border:1px solid #3b82f6;border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.add-cable-bar select,.add-cable-bar input{background:#0a1322;color:#e7eefb;border:1px solid #2b3c58;border-radius:5px;padding:6px 8px;font-size:11px;min-width:170px}
+.add-cable-bar input{min-width:260px}
+.add-cable-bar button{background:#172942;color:#e7eefb;border:1px solid #315071;border-radius:5px;padding:6px 12px;font-size:11px;cursor:pointer}
+.add-cable-bar button.primary{background:#1d4ed8;border-color:#3b82f6}.add-cable-bar button:disabled{opacity:.4;cursor:default}
+.mto-badge{display:inline-block;border-radius:10px;padding:1px 7px;font-size:9px;font-weight:700;letter-spacing:.03em;border:1px solid #315071;color:#cbd5e1;vertical-align:middle;white-space:nowrap}
+.mto-badge-mto{border-color:#15803d;color:#bbf7d0;background:#052e16}
+.mto-badge-estimated{border-color:#2563eb;color:#bfdbfe;background:#172554}
+.mto-badge-unknown{border-color:#ca8a04;color:#fde68a;background:#422006}
+.mto-badge-mixed{border-color:#7c3aed;color:#ddd6fe;background:#2e1065}
+.cable-mto-table th,.cable-mto-table td{padding:2px 4px}
+.cable-mto-table .grid-cell{min-width:72px;padding:3px 4px;font-size:10.5px}
+.cable-mto-table select.grid-cell{min-width:110px;background:#0a1322}
+.cable-mto-table td.num .grid-cell{text-align:right;min-width:54px}
+.cable-mto-table td.length-cell .grid-cell{display:inline-block;width:calc(100% - 52px);margin-right:4px}
+.cable-mto-table td.takeoff-cell{font-weight:700;color:#bbf7d0;font-variant-numeric:tabular-nums}
+.inspector-details{border-top:1px solid #2b3c58;margin-top:13px;padding-top:6px}
+.inspector-details>summary{cursor:pointer;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#60a5fa;padding:6px 0}
+.inspector-details[open]>summary{margin-bottom:6px}
+.readonly-field strong{display:block;background:#0a1322;border:1px solid #1d2b40;border-radius:5px;padding:5px 7px;font-size:11px;color:#e7eefb;font-variant-numeric:tabular-nums;word-break:break-word}

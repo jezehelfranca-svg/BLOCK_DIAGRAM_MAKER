@@ -8,8 +8,56 @@ import { migrateToV2, SCHEMA_VERSION } from '../core/schema.js';
 const PRESET_MAP = new Map(presetSymbols.map((p) => [p.id, p]));
 const SOURCE_MAP = new Map(SOURCE_REFERENCES.map((r) => [r.id, r]));
 
-// Node tuple: [id, presetId, tag, sheetId, x, y]. Edge tuple: [id, from, to, tag, medium, service, color].
+// Node tuple: [id, presetId, tag, sheetId, x, y]. Edge tuple: [id, from, to, tag, medium, service, color, cable].
+// `cable` carries the Cable MTO metadata: { cableType, cores, panelCircuit, subcircuitId, metadata }. cableOdMm and
+// designLengthM stay null: no vendor OD or uncalibrated length is ever invented here, and the cable specs below are
+// provisional design intent to be confirmed against the project cable specification.
 // OPC overrides: [opcKey, sheetId, x, y] (visual position only; the OPCs themselves are derived).
+
+/** Shared Cable MTO metadata block; `extra` wins over the defaults. */
+const cableMeta = (base, extra) => ({
+  quantity: 1, slackM: 3, wastePct: 10, armourType: 'Unarmoured', fireRating: 'LSZH', ...base, ...extra,
+});
+
+/** PAGA speaker cable per network (A and B are segregated): library keys PAGA.CBL.SPEAKER-PROV-A / -B, 2C x 2.5 mm2. */
+const pagaSpeaker = (network, { subcircuitId, ...extra }) => ({
+  cableType: `PAGA SPEAKER CABLE "${network}" - 2C x 2.5 mm2 (PROVISIONAL)`,
+  cores: 2,
+  panelCircuit: network === 'A' ? 'C01' : 'C02',
+  subcircuitId,
+  metadata: cableMeta({
+    materialKey: `PAGA.CBL.SPEAKER-PROV-${network}`,
+    subsystem: 'PAGA',
+    conductorSpec: '2C x 2.5 mm2',
+    routeClass: 'ELV',
+    voltageRating: '100V Line',
+    fireRating: 'IEC 60331 Fire Resistant',
+    cadLayer: `E-PA-CABL-NET${network}`,
+    slackM: 1,
+    wastePct: 5,
+  }, extra),
+});
+
+/** Copper (Cat 6 / 6A, 4-pair U/UTP) link. */
+const utpLink = (subsystem, materialKey, cableType, extra) => ({
+  cableType,
+  cores: 8,
+  metadata: cableMeta({
+    materialKey, subsystem, conductorSpec: '4-pair U/UTP', routeClass: 'Telecom', voltageRating: 'ELV (<50V)', cadLayer: 'E-TC-CABL-ISP', terminationFrom: 'Rack Patch Panel', terminationTo: 'Rack Patch Panel',
+  }, extra),
+});
+const CAT6 = 'Cat 6 U/UTP 4-pair Cable (ISO/IEC 11801 Class E)';
+const CAT6A = 'Cat 6A UTP Horizontal Cable';
+
+/** Fibre link; the fibre count is left unknown (cores null) until confirmed. */
+const fiberLink = (subsystem, materialKey, cableType, conductorSpec, extra) => ({
+  cableType,
+  cores: null,
+  metadata: cableMeta({
+    materialKey, subsystem, conductorSpec, routeClass: 'Fiber', voltageRating: 'Optical', armourType: 'Non-Metallic', cadLayer: 'E-TC-CABL-FOC', terminationFrom: 'Rack Patch Panel', terminationTo: 'Rack Patch Panel', slackM: 5,
+  }, extra),
+});
+
 export const TEMPLATE_SPECS = {
   PAGA: {
     label: 'BOTB PAGA',
@@ -35,13 +83,37 @@ export const TEMPLATE_SPECS = {
       ['BCN', 'PRESET-S.2.16', 'FLASHING BEACON', 'SH-02', 1180, 500],
     ],
     edges: [
-      ['P-A1', 'MC-A', 'JB-A', 'GROUP A CIRCUIT', 'Speaker Cable', 'PAGA', '#15803d'],
-      ['P-A2', 'JB-A', 'SPK-A', 'GROUP A FIELD', 'Speaker Cable', 'PAGA', '#15803d'],
-      ['P-B1', 'MC-B', 'JB-B', 'GROUP B CIRCUIT', 'Speaker Cable', 'PAGA', '#0f766e'],
-      ['P-B2', 'JB-B', 'SPK-B', 'GROUP B FIELD', 'Speaker Cable', 'PAGA', '#0f766e'],
-      ['P-OAP', 'OAP', 'MC-A', 'OPERATOR INTERFACE', 'Vendor / LAN Cable', 'Operator Interface', '#2563eb'],
-      ['P-HSS', 'MC-A', 'HSS', 'INTERCOM CIRCUIT', 'Intercom Cable', 'Handset / Intercom', '#ea580c'],
-      ['P-BCN', 'MC-B', 'BCN', 'BEACON CIRCUIT', 'Beacon Cable', 'Visual Alarm', '#dc2626'],
+      // P-A1 keeps its legacy tag because tests/projection.test.mjs asserts it; its cable tag PAGA-CBL-A01 is held in
+      // metadata.cableTag until that test follows the rename.
+      ['P-A1', 'MC-A', 'JB-A', 'GROUP A CIRCUIT', 'Speaker Cable', 'PAGA', '#15803d', pagaSpeaker('A', {
+        subcircuitId: 'S01', cableTag: 'PAGA-CBL-A01', terminationFrom: 'Panel Terminal', terminationTo: 'JB Terminal', wbsCode: 'PAGA.A.DIST', remarks: 'Network A outgoing feeder, main cabinet to distribution JB.',
+      })],
+      ['P-A2', 'JB-A', 'SPK-A', 'PAGA-CBL-A02', 'Speaker Cable', 'PAGA', '#15803d', pagaSpeaker('A', {
+        subcircuitId: 'S02', terminationFrom: 'JB Terminal', terminationTo: 'Device Cable Gland', wbsCode: 'PAGA.A.FIELD', remarks: 'Network A field run to weatherproof horn speakers.',
+      })],
+      ['P-B1', 'MC-B', 'JB-B', 'PAGA-CBL-B01', 'Speaker Cable', 'PAGA', '#0f766e', pagaSpeaker('B', {
+        subcircuitId: 'S01', terminationFrom: 'Panel Terminal', terminationTo: 'JB Terminal', wbsCode: 'PAGA.B.DIST', remarks: 'Network B outgoing feeder, main cabinet to distribution JB (segregated from Network A).',
+      })],
+      ['P-B2', 'JB-B', 'SPK-B', 'PAGA-CBL-B02', 'Speaker Cable', 'PAGA', '#0f766e', pagaSpeaker('B', {
+        subcircuitId: 'S02', terminationFrom: 'JB Terminal', terminationTo: 'Device Cable Gland', wbsCode: 'PAGA.B.FIELD', remarks: 'Network B field run to weatherproof horn speakers.',
+      })],
+      ['P-OAP', 'OAP', 'MC-A', 'PAGA-CBL-OAP01', 'Vendor / LAN Cable', 'Operator Interface', '#2563eb', utpLink('PAGA', 'STD.CBL.UTP-CAT6', CAT6, {
+        terminationFrom: 'Outlet / Faceplate', wbsCode: 'PAGA.OAP', remarks: 'Operator access panel LAN; vendor interface cable to be confirmed.',
+      })],
+      ['P-HSS', 'MC-A', 'HSS', 'PAGA-CBL-HSS01', 'Intercom Cable', 'Handset / Intercom', '#ea580c', {
+        cableType: 'PAGA HSS / INTERCOM HOME-RUN CABLE - VENDOR TBD',
+        cores: null,
+        metadata: cableMeta({
+          materialKey: 'PAGA.CBL.HSS-HOMERUN', subsystem: 'PAGA', conductorSpec: '', routeClass: 'ELV', voltageRating: 'ELV (<50V)', fireRating: 'IEC 60332-3 Flame Retardant', cadLayer: 'E-TC-CABL-HSS', slackM: 1, wastePct: 5, terminationFrom: 'Panel Terminal', terminationTo: 'JB Terminal', wbsCode: 'PAGA.HSS', remarks: 'Handset / intercom home-run; conductor count pending vendor selection.',
+        }),
+      }],
+      ['P-BCN', 'MC-B', 'BCN', 'PAGA-CBL-BCN01', 'Beacon Cable', 'Visual Alarm', '#dc2626', {
+        cableType: 'Fire Resistant Beacon Cable (IEC 60331)',
+        cores: null,
+        metadata: cableMeta({
+          subsystem: 'PAGA', conductorSpec: '', routeClass: 'ELV', voltageRating: '24VDC', fireRating: 'IEC 60331 Fire Resistant', cadLayer: 'E-PA-CABL-BCN', slackM: 1, wastePct: 5, terminationFrom: 'Panel Terminal', terminationTo: 'Device Cable Gland', wbsCode: 'PAGA.BCN', remarks: 'Visual alarm beacon supply; conductor count pending vendor selection.',
+        }),
+      }],
     ],
     opcLayouts: [
       ['OPC:P-A1:OUT', 'SH-01', 720, 170],
@@ -72,11 +144,21 @@ export const TEMPLATE_SPECS = {
       ['PTZ', 'PRESET-S.10.11', 'PTZ IP CAMERAS', 'SH-01', 1180, 390],
     ],
     edges: [
-      ['C-FIX', 'FIX', 'CAB', 'CAT6 / PoE', 'CAT6 / PoE', 'CCTV', '#15803d'],
-      ['C-PTZ', 'PTZ', 'CAB', 'CAT6 / PoE', 'CAT6 / PoE', 'CCTV', '#15803d'],
-      ['C-FO', 'CAB', 'MAIN', 'FIBER UPLINK', 'Fiber Optic', 'CCTV Backbone', '#2563eb'],
-      ['C-SRV', 'MAIN', 'SRV', 'CCTV LAN', 'Ethernet', 'Video Management', '#2563eb'],
-      ['C-WS', 'SRV', 'WS', 'CLIENT / VMS LAN', 'Ethernet', 'Monitoring', '#2563eb'],
+      ['C-FIX', 'FIX', 'CAB', 'CCTV-UTP-001', 'CAT6 / PoE', 'CCTV', '#15803d', utpLink('PCCTV', 'STD.CBL.UTP-CAT6', CAT6, {
+        terminationFrom: 'Device Cable Gland', terminationTo: 'Rack Patch Panel', wbsCode: 'CCTV.FIELD.FIX', remarks: 'Fixed IP camera PoE drop to the field CCTV cabinet.',
+      })],
+      ['C-PTZ', 'PTZ', 'CAB', 'CCTV-UTP-002', 'CAT6 / PoE', 'CCTV', '#15803d', utpLink('PCCTV', 'STD.CBL.UTP-CAT6', CAT6, {
+        terminationFrom: 'Device Cable Gland', terminationTo: 'Rack Patch Panel', wbsCode: 'CCTV.FIELD.PTZ', remarks: 'PTZ IP camera PoE drop to the field CCTV cabinet.',
+      })],
+      ['C-FO', 'CAB', 'MAIN', 'CCTV-FOC-001', 'Fiber Optic', 'CCTV Backbone', '#2563eb', fiberLink('PCCTV', 'STD.CBL.FIBER-SM-OS2', 'Single-mode Fiber Optic Cable (OS2, ISO/IEC 11801)', 'OS2 single-mode', {
+        terminationFrom: 'Splice / Closure', wbsCode: 'CCTV.BACKBONE', remarks: 'Field CCTV cabinet uplink to the main cabinet; fibre count to be confirmed.',
+      })],
+      ['C-SRV', 'MAIN', 'SRV', 'CCTV-LAN-001', 'Ethernet', 'Video Management', '#2563eb', utpLink('PCCTV', 'SCS.CBL.CAT6A-UTP', CAT6A, {
+        wbsCode: 'CCTV.CCR.SRV', remarks: 'Main cabinet to VMS / CCTV servers (in-room patching).',
+      })],
+      ['C-WS', 'SRV', 'WS', 'CCTV-LAN-002', 'Ethernet', 'Monitoring', '#2563eb', utpLink('PCCTV', 'SCS.CBL.CAT6A-UTP', CAT6A, {
+        wbsCode: 'CCTV.CCR.WS', remarks: 'VMS servers to CCTV workstation (in-room patching).',
+      })],
     ],
     opcLayouts: [],
   },
@@ -98,11 +180,21 @@ export const TEMPLATE_SPECS = {
       ['PHONE', 'PRESET-S.1.2.1', 'VoIP TELEPHONES', 'SH-01', 1190, 420],
     ],
     edges: [
-      ['I-FO', 'FOPP', 'CORE', 'FIBER BACKBONE', 'Fiber Optic', 'IT / Voice', '#2563eb'],
-      ['I-UP', 'CORE', 'ACC', 'DISTRIBUTION UPLINK', 'Fiber / Ethernet', 'Data Network', '#2563eb'],
-      ['I-PP', 'ACC', 'UPP', 'HORIZONTAL LAN', 'CAT6A', 'Structured Cabling', '#15803d'],
-      ['I-TEL', 'UPP', 'PHONE', 'VoIP OUTLETS', 'CAT6A', 'Telephone', '#15803d'],
-      ['I-GW', 'ACC', 'GW', 'VoIP GATEWAY LAN', 'Ethernet', 'Telephone', '#ea580c'],
+      ['I-FO', 'FOPP', 'CORE', 'IT-FOC-001', 'Fiber Optic', 'IT / Voice', '#2563eb', fiberLink('DAT', 'OSP.CBL.FIBER-BACKBONE', 'Backbone Fiber Cable', 'OS2 single-mode', {
+        cadLayer: 'U-TC-CABL-OSP', wbsCode: 'IT.BACKBONE', remarks: 'Main telecom fibre patch panel to core switch; fibre count to be confirmed.',
+      })],
+      ['I-UP', 'CORE', 'ACC', 'IT-FOC-002', 'Fiber / Ethernet', 'Data Network', '#2563eb', fiberLink('DAT', 'STD.CBL.FIBER-MM-OM3', 'Multimode Fiber Optic Cable (OM3/OM4, ISO/IEC 11801)', 'OM3/OM4 multimode', {
+        slackM: 3, wbsCode: 'IT.DIST', remarks: 'Core to distribution switch uplink; fibre count to be confirmed.',
+      })],
+      ['I-PP', 'ACC', 'UPP', 'IT-UTP-001', 'CAT6A', 'Structured Cabling', '#15803d', utpLink('SCS', 'SCS.CBL.CAT6A-UTP', CAT6A, {
+        wbsCode: 'IT.HORIZ', remarks: 'Access switch to UTP patch panel (horizontal LAN).',
+      })],
+      ['I-TEL', 'UPP', 'PHONE', 'IT-UTP-002', 'CAT6A', 'Telephone', '#15803d', utpLink('SCS', 'SCS.CBL.CAT6A-UTP', CAT6A, {
+        terminationTo: 'Outlet / Faceplate', wbsCode: 'IT.TEL', remarks: 'Patch panel to VoIP telephone outlets.',
+      })],
+      ['I-GW', 'ACC', 'GW', 'IT-UTP-003', 'Ethernet', 'Telephone', '#ea580c', utpLink('SCS', 'SCS.CBL.CAT6A-UTP', CAT6A, {
+        wbsCode: 'IT.GW', remarks: 'Access switch to VoIP gateway LAN.',
+      })],
     ],
     opcLayouts: [],
   },
@@ -160,18 +252,24 @@ export function buildTemplateProject(key) {
     return { id: z.id, label: z.label, description: z.label };
   });
 
-  const connections = spec.edges.map(([id, from, to, tag, medium, service, color]) => ({
+  const connections = spec.edges.map(([id, from, to, tag, medium, service, color, cable = {}]) => ({
     id,
     tag,
     fromElementId: from,
     toElementId: to,
     medium,
     service,
+    cableType: cable.cableType || '',
+    cableOdMm: null, // never invented: unknown until a datasheet value is entered
+    cores: cable.cores ?? null,
+    panelCircuit: cable.panelCircuit || '',
+    subcircuitId: cable.subcircuitId || '',
     status: 'Connected',
     sourceRef: primary,
     lineStyle: 'solid',
     lineColor: color,
     lineWidth: 2.5,
+    metadata: { ...(cable.metadata || {}), designLengthM: null }, // length unknown until measured in MTO
   }));
 
   for (const [opcKey, sheetId, x, y] of spec.opcLayouts) sheetById.get(sheetId).opcLayouts[opcKey] = { x, y };

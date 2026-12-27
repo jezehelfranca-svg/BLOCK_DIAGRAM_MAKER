@@ -5,6 +5,7 @@ import { buildUnifiedCatalog } from '../src/core/catalog.js';
 import { PAPER_SIZES } from '../src/core/projection.js';
 import {
   sanitizeCsvCell, exportEquipmentCsv, exportCableScheduleCsv, exportOpcScheduleCsv, exportBoqCsv, exportD24CableScheduleCsv,
+  CABLE_HEADERS, CABLE_COLUMN, buildCableRows,
 } from '../src/export/csvExporter.js';
 import { exportD24CableScheduleCsv as mtoD24 } from '../src/mto/exporter.js';
 import { exportSheetToSvg, exportAllSheetsToSvg, xmlEscape } from '../src/export/svgExporter.js';
@@ -450,6 +451,8 @@ test('CSV adversarial: every exporter neutralises formula payloads in every colu
   for (const c of p.db.connections) {
     c.tag = next(); c.medium = next(); c.service = next(); c.cableType = next(); c.panelCircuit = next(); c.subcircuitId = next(); c.status = next();
     c.mtoLink = { containmentTags: [next(), next()] };
+    c.fromPortId = next(); c.toPortId = next();
+    for (const field of ['subsystem', 'materialKey', 'conductorSpec', 'routeClass', 'voltageRating', 'armourType', 'fireRating', 'wbsCode', 'cadLayer', 'terminationFrom', 'terminationTo', 'remarks']) c.metadata[field] = next();
   }
   for (const s of p.sheets) s.sheetNo = next();
   const outputs = {
@@ -474,6 +477,61 @@ test('CSV adversarial: every exporter neutralises formula payloads in every colu
     assert.ok(neutralised > 0, `${name}: payloads were neutralised, not dropped`);
   }
   assert.equal(parseCsv(outputs.opc).length - 1, 4, 'four cross-sheet cables in the PAGA starter');
+
+  // every one of the expanded Cable Schedule columns carries a payload in this fixture, and none survives as a formula
+  const cableRows = parseCsv(outputs.cable);
+  const textColumns = ['Cable No.', 'From Port', 'To Port', 'Subsystem', 'Material Key', 'Medium', 'Service', 'Cable Type', 'Conductor Spec', 'Route Class', 'Voltage Rating', 'Armour', 'Fire Rating', 'Panel Circuit', 'Subcircuit', 'Route', 'WBS', 'CAD Layer', 'From Termination', 'To Termination', 'Status', 'Remarks'];
+  for (const name of textColumns) {
+    const idx = cableRows[0].indexOf(name);
+    assert.ok(idx >= 0, `cable header ${name}`);
+    assert.ok(cableRows.slice(1).every((r) => r[idx].startsWith("'")), `cable column ${name} is neutralised on every row`);
+  }
+});
+
+test('CSV: Cable Schedule headers are the expanded Cable MTO set and every row matches their width', () => {
+  assert.deepEqual([...CABLE_HEADERS], ['Cable No.', 'From', 'To', 'From Port', 'To Port', 'Subsystem', 'Material Key', 'Medium', 'Service', 'Cable Type', 'Conductor Spec', 'Cores', 'OD (mm)', 'Area (mm2)', 'Route Class', 'Voltage Rating', 'Armour', 'Fire Rating', 'Panel Circuit', 'Subcircuit', 'Loop Return', 'Route', 'Qty', 'Length Source', 'Base Length (m)', 'Allowance (m)', 'Slack (m)', 'Waste (%)', 'MTO Takeoff (m)', 'WBS', 'CAD Layer', 'From Termination', 'To Termination', 'Status', 'Remarks']);
+  const p = project();
+  const rows = parseCsv(exportCableScheduleCsv(p));
+  assert.deepEqual(rows[0], [...CABLE_HEADERS]);
+  assert.equal(rows.length - 1, p.db.connections.length);
+  assert.ok(rows.every((r) => r.length === CABLE_HEADERS.length));
+  assert.ok(buildCableRows(p).every((r) => r.length === CABLE_HEADERS.length));
+  assert.equal(CABLE_COLUMN['Cable Type'], 9);
+});
+
+test('CSV Cable MTO columns: provenance, area, slack / waste / quantity, UNKNOWN is never 0', () => {
+  const p = project();
+  const [a, b, c] = p.db.connections;
+  a.mtoLink = { physicalLengthM: 100, routeAllowanceM: 4 };
+  a.cableOdMm = 10;
+  a.metadata.quantity = 2;
+  a.metadata.slackM = 1.5;
+  a.metadata.wastePct = 10;
+  b.mtoLink = null;
+  b.metadata.designLengthM = 20;
+  b.metadata.allowanceLengthM = 2;
+  c.mtoLink = null;
+  c.metadata.designLengthM = null;
+  const rows = parseCsv(exportCableScheduleCsv(p));
+  const col = (name) => rows[0].indexOf(name);
+  // MTO: (100 * 1.1 + 1.5) * 2 = 223
+  assert.equal(rows[1][col('Length Source')], 'MTO');
+  assert.equal(rows[1][col('Base Length (m)')], '100');
+  assert.equal(rows[1][col('Allowance (m)')], '4');
+  assert.equal(rows[1][col('Slack (m)')], '2');
+  assert.equal(rows[1][col('Waste (%)')], '10');
+  assert.equal(rows[1][col('Qty')], '2');
+  assert.equal(rows[1][col('MTO Takeoff (m)')], '223');
+  assert.equal(rows[1][col('OD (mm)')], '10');
+  assert.equal(rows[1][col('Area (mm2)')], '78.54'); // pi * 5^2 = 78.5398 -> rounded up once to hundredths
+  // ESTIMATED: (20 + 2) * (1 + 5 / 100) + 1 = 24.1
+  assert.equal(rows[2][col('Length Source')], 'ESTIMATED');
+  assert.equal(rows[2][col('MTO Takeoff (m)')], '25');
+  assert.equal(rows[2][col('OD (mm)')], '', 'unknown OD is blank, never 0');
+  assert.equal(rows[2][col('Area (mm2)')], '');
+  // UNKNOWN
+  assert.equal(rows[3][col('Length Source')], 'UNKNOWN');
+  for (const name of ['Base Length (m)', 'Allowance (m)', 'MTO Takeoff (m)']) assert.equal(rows[3][col(name)], 'UNKNOWN', name);
 });
 
 test('CSV: re-exported D-024 is the MTO exporter; headers are unchanged', () => {
@@ -484,18 +542,22 @@ test('CSV: re-exported D-024 is the MTO exporter; headers are unchanged', () => 
 test('CSV Cardinal rounding: lengths rounded up once; UNKNOWN is never 0', () => {
   const p = project();
   const [a, b, c] = p.db.connections;
+  // the starter cables carry their own slack / waste allowances; zero them so this test isolates the length rounding
+  for (const conn of p.db.connections) { conn.metadata.slackM = 0; conn.metadata.wastePct = 0; }
   a.mtoLink = { physicalLengthM: 12.0001 };
   a.cableOdMm = 12.341;
   b.mtoLink = { physicalLengthM: 0.4 };
   c.mtoLink = null;
   const rows = parseCsv(exportCableScheduleCsv(p));
-  const head = rows[0];
-  const col = (name) => head.indexOf(name);
-  assert.equal(rows[1][col('MTO Length (m)')], '13');
+  const col = (name) => rows[0].indexOf(name);
+  assert.equal(rows[1][col('Base Length (m)')], '13');
+  assert.equal(rows[1][col('MTO Takeoff (m)')], '13');
   assert.equal(rows[1][col('OD (mm)')], '12.35');
-  assert.equal(rows[2][col('MTO Length (m)')], '1');
-  assert.equal(rows[3][col('MTO Length (m)')], 'UNKNOWN');
-  assert.ok(!rows.slice(1).some((r) => r[col('MTO Length (m)')] === '0'));
+  assert.equal(rows[2][col('Base Length (m)')], '1');
+  assert.equal(rows[2][col('MTO Takeoff (m)')], '1');
+  assert.equal(rows[3][col('Base Length (m)')], 'UNKNOWN');
+  assert.equal(rows[3][col('MTO Takeoff (m)')], 'UNKNOWN');
+  assert.ok(!rows.slice(1).some((r) => r[col('Base Length (m)')] === '0' || r[col('MTO Takeoff (m)')] === '0'));
 
   // BOQ: sum at full precision, round up once per group (0.4 + 0.4 -> 1, not 1 + 1)
   const q = project();

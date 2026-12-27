@@ -5,6 +5,7 @@
 import { parsePagaCircuitIdentity } from './tags.js';
 import { getDefaultPortsForElement } from './ports.js';
 import { deriveCrossSheetOpcs } from './projection.js';
+import { computeCableMtoMetrics } from './cableMeta.js';
 
 // ---------------------------------------------------------------------------
 // Cardinal rounding
@@ -140,6 +141,90 @@ export function computeBoqSummary(project) {
     partialTotalM,
     unknownCableLines: unknownLines.length,
     unknownCableCount: cables.reduce((sum, line) => sum + line.unknownCount, 0),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Cable MTO roll-up
+// ---------------------------------------------------------------------------
+/**
+ * Cable MTO roll-up, grouped by `cableType || medium || 'Unspecified Cable'`. Per-cable figures come from
+ * computeCableMtoMetrics (full precision); sums stay at full precision and are rounded up ONCE per reported figure.
+ *  - `baseLengthM` / `takeoffLengthM` (base length and slack + waste takeoff, both x run quantity) are numbers only
+ *    when EVERY cable in the group has a known length; otherwise null. UNKNOWN is never coerced to 0.
+ *  - `partialTakeoffM` is the round-up of the takeoff of the cables whose length is known (0 when none).
+ *  - `status`: 'MTO' | 'ESTIMATED' (all cables from that source), 'UNKNOWN' (none known), else 'MIXED'.
+ *  - `routeClass` is the shared `metadata.routeClass` of the group, 'Mixed' when the cables disagree.
+ * @returns {{ groups: object[], totals: { totalCables: number, totalRuns: number, totalKnownBaseM: number,
+ *   totalTakeoffM: number|null, partialTakeoffM: number, unknownCount: number } }}
+ */
+export function computeCableMtoRollup(project) {
+  const groups = new Map();
+  const total = {
+    runs: 0, base: 0, takeoff: 0, cables: 0, unknown: 0,
+  };
+  for (const conn of project?.db?.connections || []) {
+    const key = textOf(conn.cableType) || textOf(conn.medium) || 'Unspecified Cable';
+    let g = groups.get(key);
+    if (!g) {
+      g = {
+        key, cableType: '', medium: '', routeClasses: new Set(), cableCount: 0, runs: 0, mtoCount: 0, estimatedCount: 0, unknownCount: 0, base: 0, takeoff: 0,
+      };
+      groups.set(key, g);
+    }
+    const m = computeCableMtoMetrics(conn);
+    g.cableCount += 1;
+    g.runs += m.quantity;
+    if (!g.cableType) g.cableType = textOf(conn.cableType);
+    if (!g.medium) g.medium = textOf(conn.medium);
+    const routeClass = textOf(conn.metadata?.routeClass);
+    if (routeClass) g.routeClasses.add(routeClass);
+    total.cables += 1;
+    total.runs += m.quantity;
+    if (m.lengthSource === 'MTO') g.mtoCount += 1;
+    else if (m.lengthSource === 'ESTIMATED') g.estimatedCount += 1;
+    else g.unknownCount += 1;
+    if (m.totalTakeoffM === null) {
+      total.unknown += 1;
+    } else {
+      g.base += m.baseLengthM * m.quantity;
+      g.takeoff += m.totalTakeoffM;
+      total.base += m.baseLengthM * m.quantity;
+      total.takeoff += m.totalTakeoffM;
+    }
+  }
+  const lines = [...groups.values()].map((g) => {
+    const known = g.unknownCount === 0;
+    let status = 'MIXED';
+    if (g.unknownCount === g.cableCount) status = 'UNKNOWN';
+    else if (g.mtoCount === g.cableCount) status = 'MTO';
+    else if (g.estimatedCount === g.cableCount) status = 'ESTIMATED';
+    return {
+      key: g.key,
+      cableType: g.cableType,
+      medium: g.medium,
+      routeClass: g.routeClasses.size > 1 ? 'Mixed' : [...g.routeClasses][0] || '',
+      cableCount: g.cableCount,
+      totalRuns: roundUpWhole(g.runs),
+      mtoCount: g.mtoCount,
+      estimatedCount: g.estimatedCount,
+      unknownCount: g.unknownCount,
+      baseLengthM: known ? roundUpWhole(g.base) : null,
+      takeoffLengthM: known ? roundUpWhole(g.takeoff) : null,
+      partialTakeoffM: roundUpWhole(g.takeoff),
+      status,
+    };
+  });
+  return {
+    groups: lines,
+    totals: {
+      totalCables: total.cables,
+      totalRuns: roundUpWhole(total.runs),
+      totalKnownBaseM: roundUpWhole(total.base),
+      totalTakeoffM: total.unknown === 0 ? roundUpWhole(total.takeoff) : null,
+      partialTakeoffM: roundUpWhole(total.takeoff),
+      unknownCount: total.unknown,
+    },
   };
 }
 

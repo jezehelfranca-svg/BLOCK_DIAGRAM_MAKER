@@ -5,10 +5,11 @@
 // * Cardinal rounding: stored values are full precision; each exported number is rounded UP once, here.
 //   Unknown values are the literal `UNKNOWN`, never 0.
 
-import { exportD24CableScheduleCsv, ceilHundredths } from '../mto/exporter.js';
+import { exportD24CableScheduleCsv } from '../mto/exporter.js';
 import {
-  roundUpWhole, computeBoqSummary, buildOpcCrossReference,
+  roundUpWhole, roundUpHundredth, computeBoqSummary, buildOpcCrossReference,
 } from '../core/calculators.js';
+import { computeCableMtoMetrics } from '../core/cableMeta.js';
 import { computeGridRef } from '../core/projection.js';
 
 export { exportD24CableScheduleCsv };
@@ -86,31 +87,70 @@ export const exportEquipmentCsv = (project) => toCsv([...EQUIPMENT_HEADERS], bui
 // ---------------------------------------------------------------------------
 // Cable & Circuit Schedule
 // ---------------------------------------------------------------------------
-export const CABLE_HEADERS = Object.freeze(['Cable No.', 'From', 'To', 'From Port', 'To Port', 'Medium', 'Service', 'Cable Type', 'OD (mm)', 'Cores', 'Panel Circuit', 'Subcircuit', 'Loop Return', 'Status', 'MTO Length (m)']);
+export const CABLE_HEADERS = Object.freeze([
+  'Cable No.', 'From', 'To', 'From Port', 'To Port', 'Subsystem', 'Material Key', 'Medium', 'Service', 'Cable Type', 'Conductor Spec', 'Cores',
+  'OD (mm)', 'Area (mm2)', 'Route Class', 'Voltage Rating', 'Armour', 'Fire Rating', 'Panel Circuit', 'Subcircuit', 'Loop Return', 'Route', 'Qty',
+  'Length Source', 'Base Length (m)', 'Allowance (m)', 'Slack (m)', 'Waste (%)', 'MTO Takeoff (m)', 'WBS', 'CAD Layer', 'From Termination',
+  'To Termination', 'Status', 'Remarks',
+]);
+
+/** Column index by header name, so consumers (e.g. the PDF schedule) never depend on a hard-coded position. */
+export const CABLE_COLUMN = Object.freeze(Object.fromEntries(CABLE_HEADERS.map((h, i) => [h, i])));
 
 const FINITE = (v) => typeof v === 'number' && Number.isFinite(v);
 
-/** Cable & Circuit rows. `MTO Length (m)` is a whole number rounded up once, or the literal UNKNOWN. */
+/** A rounded-up whole number, or the literal UNKNOWN when the value is null (never 0). */
+const wholeOrUnknown = (v) => (v === null ? UNKNOWN : roundUpWhole(v));
+
+/**
+ * Cable & Circuit rows (cells are raw values; `exportCableScheduleCsv` sanitises them). Lengths come from
+ * computeCableMtoMetrics at full precision and are rounded up ONCE here: OD / Area to hundredths, lengths, slack,
+ * waste, quantity and cores to whole numbers. An unknown length is the literal UNKNOWN, never 0.
+ * `MTO Takeoff (m)` is the whole-row total (per-run takeoff x Qty).
+ */
 export function buildCableRows(project) {
   const tags = tagIndex(project);
   return project.db.connections.map((c) => {
-    const length = c.mtoLink && FINITE(c.mtoLink.physicalLengthM) && c.mtoLink.physicalLengthM >= 0 ? roundUpWhole(c.mtoLink.physicalLengthM) : null;
+    const m = computeCableMtoMetrics(c);
+    const md = c.metadata || {};
+    const od = m.odMm === null ? '' : roundUpHundredth(m.odMm);
+    const area = m.areaMm2 === null ? '' : roundUpHundredth(m.areaMm2);
     return [
       c.tag || c.id,
       tags.get(c.fromElementId) ?? c.fromElementId,
       tags.get(c.toElementId) ?? c.toElementId,
       c.fromPortId ?? '',
       c.toPortId ?? '',
+      md.subsystem,
+      md.materialKey,
       c.medium,
       c.service,
       c.cableType,
-      FINITE(c.cableOdMm) && c.cableOdMm > 0 ? ceilHundredths(c.cableOdMm) : '',
+      md.conductorSpec,
       FINITE(c.cores) ? roundUpWhole(c.cores) : '',
+      od,
+      area,
+      md.routeClass,
+      md.voltageRating,
+      md.armourType,
+      md.fireRating,
       c.panelCircuit,
       c.subcircuitId,
       c.loopReturn ? 'Yes' : 'No',
+      m.routeText,
+      roundUpWhole(m.quantity),
+      m.lengthSource,
+      wholeOrUnknown(m.baseLengthM),
+      wholeOrUnknown(m.allowanceM),
+      roundUpWhole(m.slackM),
+      roundUpWhole(m.wastePct),
+      wholeOrUnknown(m.totalTakeoffM),
+      md.wbsCode,
+      md.cadLayer,
+      md.terminationFrom,
+      md.terminationTo,
       c.status,
-      length === null ? UNKNOWN : length,
+      md.remarks,
     ];
   });
 }

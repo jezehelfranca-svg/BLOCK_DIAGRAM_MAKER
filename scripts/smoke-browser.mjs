@@ -277,6 +277,17 @@ async function runChecks(page, { url, label, expectOfflineTitle, strictCsp = fal
     await page.clickButton('Diagram', 'Diagram', `document.querySelector('.top-actions')`);
     await page.waitFor('diagram view', `document.querySelectorAll('.eng-tabs').length === 0`);
   });
+  await step('Cable Schedule topbar button opens the Cable MTO workbench directly', async () => {
+    await page.clickButton('Cable Schedule', 'Cable Schedule', `document.querySelector('.top-actions')`);
+    await page.waitFor('Cable & Circuit Schedule tab selected', `document.querySelector('.eng-tabs [role=tab][aria-selected=true]')?.textContent.trim() === 'Cable & Circuit Schedule'`);
+    await page.waitFor('Cable Schedule topbar button highlighted', `[...document.querySelectorAll('.top-actions button.active')].some((b) => b.textContent.includes('Cable Schedule'))`);
+    await page.waitFor('MTO KPI strip', `document.querySelectorAll('.mto-kpi-strip .mto-kpi').length === 5`);
+    await page.waitFor('+ Add Cable button', `[...document.querySelectorAll('.eng-body button')].some((b) => b.textContent.trim() === '+ Add Cable')`);
+    await page.waitFor('Export D-024 MTO CSV button', `[...document.querySelectorAll('.eng-body button')].some((b) => b.textContent.trim() === 'Export D-024 MTO CSV')`);
+    await page.waitFor('Cable MTO roll-up table', `[...document.querySelectorAll('.eng-body .grid-heading')].some((h) => h.textContent.includes('Cable MTO Roll-up'))`);
+    await page.clickButton('Diagram', 'Diagram', `document.querySelector('.top-actions')`);
+    await page.waitFor('diagram view', `document.querySelectorAll('.eng-tabs').length === 0`);
+  });
   await step('Validation opens the QA drawer', async () => {
     await page.clickButton('Validation', 'Validation', `document.querySelector('.validation-drawer')`);
     await page.waitFor('drawer open', `document.querySelector('.validation-drawer.open .drawer-body') !== null`);
