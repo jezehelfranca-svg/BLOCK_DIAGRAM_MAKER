@@ -1,3 +1,17 @@
+import {
+  SCHEMA_VERSION, SCHEMA_V1, migrateToV2, projectToReactFlow, exportToLegacyV19, createEmptyProject,
+} from './core/schema.js';
+
+// Hybrid v2 core API, surfaced here so UI code has a single import site.
+export {
+  SCHEMA_VERSION, migrateToV2, projectToReactFlow, exportToLegacyV19, createEmptyProject,
+};
+
+/** React Flow state -> canonical hybrid v2 project (`{ project, warnings }`). */
+export function toHybridProject(nodes, edges, meta) {
+  return migrateToV2(snapshotForStorage(nodes, edges, meta));
+}
+
 const cleanData = (data = {}) => {
   const { symbol, ...rest } = data;
   return rest;
@@ -17,7 +31,7 @@ const projectMeta = (raw, meta = {}) => {
 
 export function snapshotForStorage(nodes, edges, meta) {
   return {
-    schemaVersion: 'block-diagram-react-flow-v1',
+    schemaVersion: SCHEMA_V1,
     meta,
     nodes: nodes.map((n) => ({ ...n, data: cleanData(n.data) })),
     edges: edges.map((e) => {
@@ -120,11 +134,15 @@ function legacyNodeToFlow(n, customMaterials = []) {
 }
 
 export function normalizeProject(raw) {
+  if (raw?.schemaVersion === SCHEMA_VERSION) {
+    const { meta, nodes, edges } = projectToReactFlow(migrateToV2(raw).project);
+    return { meta: projectMeta(raw, meta), nodes, edges: normalizeFlowEdges(edges) };
+  }
   if (raw?.reactFlow?.nodes && raw?.reactFlow?.edges) {
     const meta = projectMeta(raw, raw.reactFlow.meta || raw.meta || {});
     return { meta, nodes: raw.reactFlow.nodes, edges: normalizeFlowEdges(raw.reactFlow.edges) };
   }
-  if (raw?.schemaVersion === 'block-diagram-react-flow-v1' && Array.isArray(raw.nodes) && Array.isArray(raw.edges)) {
+  if (raw?.schemaVersion === SCHEMA_V1 && Array.isArray(raw.nodes) && Array.isArray(raw.edges)) {
     return { meta: projectMeta(raw, raw.meta || {}), nodes: raw.nodes, edges: normalizeFlowEdges(raw.edges) };
   }
   if (Array.isArray(raw?.nodes) && Array.isArray(raw?.links)) {

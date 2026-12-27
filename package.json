@@ -10,7 +10,8 @@
     "prebuild": "npm run extract-presets",
     "build": "vite build",
     "preview": "vite preview",
-    "build:offline": "npm run build && node scripts/make-offline-bundle.mjs"
+    "build:offline": "npm run build && node scripts/make-offline-bundle.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@xyflow/react": "12.11.6",

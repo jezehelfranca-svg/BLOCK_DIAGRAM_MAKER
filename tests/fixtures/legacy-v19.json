@@ -1,0 +1,21 @@
+{
+  "meta": { "title": "Legacy V19 Sample", "version": "V19" },
+  "nodes": [
+    { "id": "N1", "presetId": "telecom_cabinet", "type": "Preset Symbol", "tag": "TC-001", "x": 100, "y": 120, "quantity": 1, "scale": 1, "description": "Telecom cabinet", "status": "Active", "metadata": { "sourceRef": "REF-1" } },
+    { "id": "N2", "presetId": "wap", "type": "Preset Symbol", "tag": "AP-001", "x": 420, "y": 120, "quantity": 2, "scale": 1, "description": "Access point", "status": "Active", "metadata": {} },
+    { "id": "N3", "symbolId": "CUSTOM-1", "type": "Custom", "tag": "CX-001", "x": 420, "y": 320, "quantity": 1, "scale": 1, "description": "Custom device", "status": "Planned", "metadata": {} }
+  ],
+  "links": [
+    { "id": "L1", "from": "N1", "to": "N2", "label": "Fiber A", "vertices": [], "lineColor": "#2563eb", "lineStyle": "solid", "lineWidth": 2.5, "medium": "Fiber", "service": "Data", "status": "Connected", "fromPort": "auto", "toPort": "auto", "sourceRef": "" },
+    { "id": "L2", "from": "N1", "to": "N3", "label": "Cat6A", "vertices": [{ "x": 100, "y": 320 }], "lineColor": "#10b981", "lineStyle": "dashed", "lineWidth": 2, "medium": "Copper", "service": "Data", "status": "Planned", "fromPort": "right", "toPort": "left", "sourceRef": "" }
+  ],
+  "zones": [
+    { "id": "Z1", "label": "ROOM A", "description": "Telecom room", "x": 40, "y": 60, "w": 600, "h": 400, "lineStyle": "dashed", "lineWidth": 2, "lineColor": "#0369a1", "fillColor": "#ecfeff10" }
+  ],
+  "notes": [
+    { "id": "T1", "kind": "Text", "text": "Legacy note", "x": 60, "y": 20, "fontSize": 11, "fontWeight": "700", "color": "#111827" }
+  ],
+  "customSymbols": [
+    { "id": "CUSTOM-1", "name": "Custom Device", "viewBox": "0 0 100 100", "svg": "<rect width=\"100\" height=\"100\"/>" }
+  ]
+}

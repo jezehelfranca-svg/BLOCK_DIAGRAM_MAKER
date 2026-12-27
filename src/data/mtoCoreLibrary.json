@@ -1,0 +1,2467 @@
+{
+  "kind": "ultimate-mto-library",
+  "schemaVersion": 1,
+  "layer": "core",
+  "libraryId": "ultimate-mto-telecom",
+  "revision": 3,
+  "releasedAt": "2026-11-03",
+  "releaseNote": "Adds TR (cable trench) as its own containment code and gives the tag schema per-kind containment codes (CT, PT, TR, DB, CDT, CONT); DB now means a duct bank or duct only (D-026). Materials unchanged.",
+  "verifiedSources": [],
+  "tagSchema": {
+    "kind": "ultimate-mto-tag-schema",
+    "version": 2,
+    "uppercase": true,
+    "returnSuffix": "RET",
+    "schemas": {
+      "device": {
+        "separator": "-",
+        "segments": [
+          {
+            "type": "project",
+            "ifEmpty": "omit"
+          },
+          {
+            "type": "system",
+            "ifEmpty": "omit"
+          },
+          {
+            "type": "seq",
+            "ifEmpty": "omit",
+            "digits": 3,
+            "scope": "perTag"
+          }
+        ]
+      },
+      "cable": {
+        "separator": "-",
+        "segments": [
+          {
+            "type": "project",
+            "ifEmpty": "omit"
+          },
+          {
+            "type": "from",
+            "ifEmpty": "block"
+          },
+          {
+            "type": "to",
+            "ifEmpty": "block"
+          },
+          {
+            "type": "text",
+            "ifEmpty": "omit",
+            "value": "CBL"
+          },
+          {
+            "type": "seq",
+            "ifEmpty": "omit",
+            "digits": 2,
+            "scope": "perTag"
+          }
+        ]
+      },
+      "containment": {
+        "separator": "-",
+        "segments": [
+          {
+            "type": "project",
+            "ifEmpty": "omit"
+          },
+          {
+            "type": "system",
+            "ifEmpty": "omit"
+          },
+          {
+            "type": "seq",
+            "ifEmpty": "omit",
+            "digits": 3,
+            "scope": "perTag"
+          }
+        ]
+      }
+    },
+    "systemOverrides": [],
+    "typeCodes": {},
+    "containmentCodes": {
+      "tray": "CT",
+      "perforated": "PT",
+      "trench": "TR",
+      "ductBank": "DB",
+      "conduit": "CDT",
+      "other": "CONT"
+    }
+  },
+  "picklists": {
+    "systems": [
+      {
+        "code": "PAGA",
+        "label": "Public address and general alarm",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "PCCTV",
+        "label": "CCTV",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "SACS",
+        "label": "Security access control",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "SCS",
+        "label": "Structured cabling",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "TEL",
+        "label": "Telephone",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "RDO",
+        "label": "Radio",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "WLAN",
+        "label": "Wireless LAN",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "IDS",
+        "label": "In-building distributed antenna (IDAS / BDA)",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "OSP",
+        "label": "Outside plant",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "DAT",
+        "label": "Data network",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "MIS",
+        "label": "Miscellaneous (device fallback)",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "CT",
+        "label": "Cable tray, ladder or wire mesh",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "PT",
+        "label": "Perforated tray",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "CDT",
+        "label": "Conduit",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "DB",
+        "label": "Duct bank or duct",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "TR",
+        "label": "Cable trench (direct buried)",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "CBL",
+        "label": "Cable (path fallback)",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "CONT",
+        "label": "Containment, type not recognised (fallback)",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "VD",
+        "label": "Derived vertical drop / rise (containment schedule row)",
+        "aliases": [],
+        "engineEmitted": false,
+        "status": "active"
+      }
+    ],
+    "subsystems": [
+      {
+        "code": "PAGA",
+        "label": "Public address and general alarm",
+        "aliases": [],
+        "status": "active"
+      },
+      {
+        "code": "PCCTV",
+        "label": "CCTV",
+        "aliases": [
+          "CCTV"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "SACS",
+        "label": "Security access control",
+        "aliases": [
+          "ACS",
+          "Access Control"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "SCS",
+        "label": "Structured cabling",
+        "aliases": [],
+        "status": "active"
+      },
+      {
+        "code": "TEL",
+        "label": "Telephone",
+        "aliases": [
+          "TELEPHONE"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "RDO",
+        "label": "Radio",
+        "aliases": [
+          "RADIO"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "WLAN",
+        "label": "Wireless LAN",
+        "aliases": [
+          "Wireless LAN"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "IDS",
+        "label": "In-building distributed antenna (IDAS / BDA)",
+        "aliases": [
+          "IDAS"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "OSP",
+        "label": "Outside plant",
+        "aliases": [],
+        "status": "active"
+      },
+      {
+        "code": "DAT",
+        "label": "Data network",
+        "aliases": [
+          "DATA_NETWORK",
+          "Data Network"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "MIS",
+        "label": "Miscellaneous",
+        "aliases": [],
+        "status": "active"
+      }
+    ],
+    "containmentCodes": [
+      {
+        "code": "CT",
+        "label": "Cable tray, ladder or wire mesh",
+        "aliases": [],
+        "status": "active"
+      },
+      {
+        "code": "PT",
+        "label": "Perforated tray",
+        "aliases": [],
+        "status": "active"
+      },
+      {
+        "code": "CDT",
+        "label": "Conduit",
+        "aliases": [
+          "CND"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "DB",
+        "label": "Duct bank or duct",
+        "aliases": [],
+        "status": "active"
+      },
+      {
+        "code": "TR",
+        "label": "Cable trench (direct buried)",
+        "aliases": [],
+        "status": "active"
+      }
+    ],
+    "containmentTypes": [
+      "Tray",
+      "Cable Tray",
+      "Conduit",
+      "Trench",
+      "Duct"
+    ],
+    "routeClasses": [
+      "Telecom",
+      "ELV",
+      "Fiber",
+      "Power",
+      "Shared"
+    ],
+    "tierServices": [
+      {
+        "code": "NON",
+        "label": "NON-IT",
+        "aliases": [
+          "NON-IT"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "PAG",
+        "label": "PAGING (both networks)",
+        "aliases": [
+          "PAGING"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "PGA",
+        "label": "PAGING A (PAGA feed A)",
+        "aliases": [
+          "PAGING-A",
+          "PAGING A",
+          "PAGA feed A"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "PGB",
+        "label": "PAGING B (PAGA feed B)",
+        "aliases": [
+          "PAGING-B",
+          "PAGING B",
+          "PAGA feed B"
+        ],
+        "status": "active"
+      },
+      {
+        "code": "IT",
+        "label": "IT",
+        "aliases": [],
+        "status": "active"
+      },
+      {
+        "code": "PWR",
+        "label": "POWER (power and control cable)",
+        "aliases": [
+          "POWER"
+        ],
+        "status": "active"
+      }
+    ],
+    "networks": [
+      "A",
+      "B"
+    ],
+    "terminationPointTypes": [
+      {
+        "code": "Device Cable Gland",
+        "label": "Device Cable Gland",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "Panel Terminal",
+        "label": "Panel Terminal",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "JB Terminal",
+        "label": "JB Terminal",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "Rack Patch Panel",
+        "label": "Rack Patch Panel",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "Outlet / Faceplate",
+        "label": "Outlet / Faceplate",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "Splice / Closure",
+        "label": "Splice / Closure",
+        "aliases": [],
+        "engineEmitted": true,
+        "status": "active"
+      },
+      {
+        "code": "Equipment cable entry",
+        "label": "Equipment cable entry",
+        "aliases": [],
+        "engineEmitted": false,
+        "status": "active"
+      }
+    ],
+    "buildingTypes": [
+      "Main Control Room / CCR",
+      "Administration",
+      "Substation",
+      "Process Interface Building",
+      "GT Local Equipment Room",
+      "STG Local Equipment Room",
+      "Water Treatment",
+      "Warehouse / Workshop",
+      "Gatehouse",
+      "Fire Station",
+      "Fuel Gas / Metering",
+      "Switchyard",
+      "Outdoor Process Area",
+      "Perimeter",
+      "Roads & Yard"
+    ],
+    "mountingElevations": [
+      {
+        "location": "Substation 2nd Floor (1F / Upper Level)",
+        "device": "PAGA Loudspeakers",
+        "elevationM": 5.0,
+        "source": "AGENTS.md"
+      },
+      {
+        "location": "Substation Ground Floor (GF / Cable Cellar)",
+        "device": "PAGA Loudspeakers",
+        "elevationM": 2.0,
+        "source": "AGENTS.md"
+      },
+      {
+        "location": "PIB & Control Rooms (CCU)",
+        "device": "Ceiling / Wall Speakers",
+        "elevationM": 4.0,
+        "source": "AGENTS.md"
+      },
+      {
+        "location": "Rack Rooms / Telecom Rooms",
+        "device": "Ceiling Speakers",
+        "elevationM": 3.8,
+        "source": "AGENTS.md"
+      },
+      {
+        "location": "Control Room / Desk Positions",
+        "device": "Handset Station (HSS)",
+        "elevationM": 1.5,
+        "source": "AGENTS.md"
+      },
+      {
+        "location": "Control Room / Desk Positions",
+        "device": "IP Telephones",
+        "elevationM": 1.4,
+        "source": "AGENTS.md"
+      },
+      {
+        "location": "High Noise Rooms (HVAC, Mech)",
+        "device": "Flashing Warning Beacons",
+        "elevationM": 2.8,
+        "source": "AGENTS.md"
+      },
+      {
+        "location": "Telecom & Equipment Rooms",
+        "device": "Central Cabinets (PAGA/XBC)",
+        "elevationM": 2.2,
+        "source": "AGENTS.md"
+      },
+      {
+        "location": "Primary Overhead Containment",
+        "device": "Corridors / Tray Spine",
+        "elevationM": 4.2,
+        "source": "AGENTS.md"
+      },
+      {
+        "location": "Outdoor / Portal Entrances",
+        "device": "Weatherproof Horns",
+        "elevationM": 4.0,
+        "source": "AGENTS.md"
+      }
+    ]
+  },
+  "materials": [
+    {
+      "key": "OSP.CBL.FIBER-BACKBONE",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Backbone Fiber Cable",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#ec4899",
+        "category": "Cables",
+        "layer": "U-TC-CABL-OSP",
+        "slack": 5,
+        "waste": 10,
+        "tagPrefix": "OSP"
+      },
+      "matchNames": [],
+      "typeCode": "OSP",
+      "classification": {
+        "system": "OSP",
+        "subsystem": "OSP"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "DB.DUCT.OSP-UG",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "OSP Underground Duct",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#f97316",
+        "category": "Containment",
+        "layer": "U-TC-COND-OSP",
+        "slack": 0,
+        "waste": 5,
+        "tagPrefix": "DB"
+      },
+      "matchNames": [],
+      "typeCode": "DB",
+      "classification": {
+        "system": "DB",
+        "subsystem": "OSP"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "OSP.HANDHOLE.SPLICE-VAULT",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Splice Vault / Handhole",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_handhole",
+        "color": "#6366f1",
+        "category": "Containment",
+        "layer": "U-TC-EQUP-MHHL",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "OSP"
+      },
+      "matchNames": [],
+      "typeCode": "OSP",
+      "classification": {
+        "system": "OSP",
+        "subsystem": "OSP"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "OSP.CLOSURE.SPLICE",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Splice Closure / Cabinet",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_closure",
+        "color": "#a855f7",
+        "category": "Network",
+        "layer": "U-TC-EQUP-CLOS",
+        "slack": 5,
+        "waste": 0,
+        "tagPrefix": "OSP"
+      },
+      "matchNames": [
+        "Fiber Splice Closure / Cabinet"
+      ],
+      "typeCode": "OSP",
+      "classification": {
+        "system": "OSP",
+        "subsystem": "OSP"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "WLAN.AP.GENERIC",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Wireless Access Point (AP)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "wap",
+        "color": "#f59e0b",
+        "category": "Network",
+        "layer": "E-TC-EQUP-WAP",
+        "slack": 3,
+        "waste": 0,
+        "tagPrefix": "WLAN"
+      },
+      "matchNames": [],
+      "typeCode": "WLAN",
+      "classification": {
+        "system": "WLAN",
+        "subsystem": "WLAN"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SCS.OUTLET.WORKSTATION",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Workstation Data Outlet",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_outlet",
+        "color": "#10b981",
+        "category": "Network",
+        "layer": "E-TC-WALL-OUTL",
+        "slack": 3,
+        "waste": 0,
+        "tagPrefix": "SCS"
+      },
+      "matchNames": [],
+      "typeCode": "SCS",
+      "classification": {
+        "system": "SCS",
+        "subsystem": "SCS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.SPK.WALL-6W-A",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA LOUDSPEAKER - WALL/STRUCTURE MOUNTED \"A\" (6W)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_paga_speaker_a",
+        "color": "#eab308",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-SPKR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [
+        "Wall / Structure Loudspeaker — Network A, 6W"
+      ],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.SPK.WALL-6W-B",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA LOUDSPEAKER - WALL/STRUCTURE MOUNTED \"B\" (6W)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_paga_speaker_b",
+        "color": "#eab308",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-SPKR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [
+        "Wall / Structure Loudspeaker — Network B, 6W"
+      ],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.HORN.15W",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA HORN LOUDSPEAKER (15W)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_paga_horn",
+        "color": "#f97316",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-HORN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [
+        "Outdoor PAGA Horn Loudspeaker — 15W"
+      ],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SACS.READER.INDOOR",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "CARD READER (INDOOR)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_card_reader_indoor",
+        "color": "#3b82f6",
+        "category": "Security & ACS",
+        "layer": "E-SE-EQUP-CARD",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "SACS"
+      },
+      "matchNames": [
+        "Indoor Card Reader"
+      ],
+      "typeCode": "SACS",
+      "classification": {
+        "system": "SACS",
+        "subsystem": "SACS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SACS.READER.OUTDOOR-WP",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "CARD READER (WEATHER PROOF OUTDOOR)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_card_reader_outdoor",
+        "color": "#3b82f6",
+        "category": "Security & ACS",
+        "layer": "E-SE-EQUP-CARD",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "SACS"
+      },
+      "matchNames": [
+        "Weatherproof Outdoor Card Reader"
+      ],
+      "typeCode": "SACS",
+      "classification": {
+        "system": "SACS",
+        "subsystem": "SACS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SACS.DOOR.CONTACT",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "DOOR STATUS CONTACT",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_door_contact",
+        "color": "#2563eb",
+        "category": "Network",
+        "layer": "E-SE-EQUP-DOOR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "SACS"
+      },
+      "matchNames": [],
+      "typeCode": "SACS",
+      "classification": {
+        "system": "SACS",
+        "subsystem": "SACS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SACS.LOCK.EM",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "ELECTRO MAGNETIC LOCK",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_em_lock",
+        "color": "#1d4ed8",
+        "category": "Security & ACS",
+        "layer": "E-SE-EQUP-LOCK",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "SACS"
+      },
+      "matchNames": [
+        "Electromagnetic Lock"
+      ],
+      "typeCode": "SACS",
+      "classification": {
+        "system": "SACS",
+        "subsystem": "SACS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SACS.BGU.STANDARD",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "BREAK GLASS UNIT",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_break_glass",
+        "color": "#ef4444",
+        "category": "Security & ACS",
+        "layer": "E-SE-EQUP-BGU",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "SACS"
+      },
+      "matchNames": [
+        "Emergency Break Glass Unit"
+      ],
+      "typeCode": "SACS",
+      "classification": {
+        "system": "SACS",
+        "subsystem": "SACS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "DAT.CAB.TELECOM",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "TELECOM CABINET",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "telecom_cabinet",
+        "color": "#8b5cf6",
+        "category": "Network",
+        "layer": "U-TC-EQUP-CABN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "DAT"
+      },
+      "matchNames": [],
+      "typeCode": "DAT",
+      "classification": {
+        "system": "DAT",
+        "subsystem": "DAT"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "TEL.PHONE.INDOOR-IP",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "INDOOR IP TELEPHONE",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_indoor_telephone",
+        "color": "#06b6d4",
+        "category": "Telephony",
+        "layer": "E-TC-EQUP-PHON",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "TEL"
+      },
+      "matchNames": [
+        "Desktop IP Telephone"
+      ],
+      "typeCode": "TEL",
+      "classification": {
+        "system": "TEL",
+        "subsystem": "TEL"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PCCTV.CAM.DOME-OUTDOOR",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "SECURITY WEATHER PROOF OUTDOOR DOME CAMERA",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_camera_outdoor",
+        "color": "#14b8a6",
+        "category": "CCTV",
+        "layer": "E-SE-EQUP-CCTV",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PCCTV"
+      },
+      "matchNames": [
+        "Weatherproof Outdoor Fixed Camera"
+      ],
+      "typeCode": "PCCTV",
+      "classification": {
+        "system": "PCCTV",
+        "subsystem": "PCCTV"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "WLAN.AP.WIFI",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "WIFI ACCESS POINT",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_wifi_ap",
+        "color": "#f59e0b",
+        "category": "Network",
+        "layer": "E-TC-EQUP-WAP",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "WLAN"
+      },
+      "matchNames": [
+        "Indoor WiFi Access Point"
+      ],
+      "typeCode": "WLAN",
+      "classification": {
+        "system": "WLAN",
+        "subsystem": "WLAN"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PCCTV.CAM.DOME-INDOOR",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "SECURITY INDOOR DOME CAMERA",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_camera_indoor",
+        "color": "#14b8a6",
+        "category": "CCTV",
+        "layer": "E-SE-EQUP-CCTV",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PCCTV"
+      },
+      "matchNames": [
+        "Indoor Fixed Dome Camera"
+      ],
+      "typeCode": "PCCTV",
+      "classification": {
+        "system": "PCCTV",
+        "subsystem": "PCCTV"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SACS.READER.INDOOR-KEYPAD",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "CARD READER WITH KEYBOARD (INDOOR)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_card_reader_keyboard",
+        "color": "#3b82f6",
+        "category": "Security & ACS",
+        "layer": "E-SE-EQUP-CARD",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "SACS"
+      },
+      "matchNames": [
+        "Indoor Card Reader with Keypad"
+      ],
+      "typeCode": "SACS",
+      "classification": {
+        "system": "SACS",
+        "subsystem": "SACS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.SPK.CEIL-1W-A",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "INDOOR CEILING SPEAKER \"A\" (1W)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_ceiling_speaker_a",
+        "color": "#f59e0b",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-SPKR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [
+        "Indoor Ceiling Speaker — Network A, 1W"
+      ],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.SPK.CEIL-1W-B",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "INDOOR CEILING SPEAKER \"B\" (1W)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_ceiling_speaker_b",
+        "color": "#f59e0b",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-SPKR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [
+        "Indoor Ceiling Speaker — Network B, 1W"
+      ],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SCS.CBL.CAT6A-UTP",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Cat 6A UTP Horizontal Cable",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#3b82f6",
+        "category": "Cables",
+        "layer": "E-TC-CABL-ISP",
+        "slack": 3,
+        "waste": 10,
+        "tagPrefix": "SCS"
+      },
+      "matchNames": [],
+      "typeCode": "SCS",
+      "classification": {
+        "system": "SCS",
+        "subsystem": "SCS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SCS.OUTLET.CEILING",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Ceiling Data Outlet",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_lan_ceiling_outlet",
+        "color": "#10b981",
+        "category": "Network",
+        "layer": "E-TC-CEIL-OUTL",
+        "slack": 3,
+        "waste": 0,
+        "tagPrefix": "SCS"
+      },
+      "matchNames": [],
+      "typeCode": "SCS",
+      "classification": {
+        "system": "SCS",
+        "subsystem": "SCS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "DAT.SWITCH.POE-ACCESS",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Managed PoE Network Access Switch",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_lan_access_switch",
+        "color": "#0ea5e9",
+        "category": "Network",
+        "layer": "E-TC-EQUP-SWCH",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "DAT"
+      },
+      "matchNames": [],
+      "typeCode": "DAT",
+      "classification": {
+        "system": "DAT",
+        "subsystem": "DAT"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SCS.PANEL.CAT6A-PATCH",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Cat 6A UTP Patch Panel",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_lan_patch_panel",
+        "color": "#0284c7",
+        "category": "Network",
+        "layer": "E-TC-EQUP-PTCH",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "SCS"
+      },
+      "matchNames": [],
+      "typeCode": "SCS",
+      "classification": {
+        "system": "SCS",
+        "subsystem": "SCS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "DAT.RACK.EQUIPMENT",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Telecom Equipment Rack",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_lan_equipment_rack",
+        "color": "#8b5cf6",
+        "category": "Network",
+        "layer": "E-TC-EQUP-RACK",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "DAT"
+      },
+      "matchNames": [],
+      "typeCode": "DAT",
+      "classification": {
+        "system": "DAT",
+        "subsystem": "DAT"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "DAT.PANEL.FODP",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Fiber Optic Distribution Panel (FODP)",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_foc_patch_panel",
+        "color": "#d946ef",
+        "category": "Network",
+        "layer": "E-TC-EQUP-FODP",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "DAT"
+      },
+      "matchNames": [],
+      "typeCode": "DAT",
+      "classification": {
+        "system": "DAT",
+        "subsystem": "DAT"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "DAT.PEDESTAL.FIBER",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Fiber Optic Distribution Pedestal",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_foc_pedestal",
+        "color": "#c026d3",
+        "category": "Network",
+        "layer": "U-TC-EQUP-PEDS",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "DAT"
+      },
+      "matchNames": [],
+      "typeCode": "DAT",
+      "classification": {
+        "system": "DAT",
+        "subsystem": "DAT"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "CBL.CORD.FIBER-PATCH",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Fiber Optic Patch Cord",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#e879f9",
+        "category": "Cables",
+        "layer": "E-TC-CABL-FOCR",
+        "slack": 2,
+        "waste": 10,
+        "tagPrefix": "CBL"
+      },
+      "matchNames": [],
+      "typeCode": "CBL",
+      "classification": {
+        "system": "CBL",
+        "subsystem": "DAT"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "CT.TRAY.TELECOM",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Telecom Cable Tray / Ladder Rack",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#f97316",
+        "category": "Containment",
+        "layer": "E-TC-COND-TRAY",
+        "slack": 0,
+        "waste": 5,
+        "tagPrefix": "CT"
+      },
+      "matchNames": [],
+      "typeCode": "CT",
+      "classification": {
+        "system": "CT",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "CDT.CONDUIT.TELECOM",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Telecom Conduit / Raceway",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#fb923c",
+        "category": "Containment",
+        "layer": "E-TC-COND-CNDT",
+        "slack": 0,
+        "waste": 5,
+        "tagPrefix": "CDT"
+      },
+      "matchNames": [],
+      "typeCode": "CDT",
+      "classification": {
+        "system": "CDT",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.BEACON.STROBE",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA Flashing Beacon / Strobe",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_paga_strobe",
+        "color": "#facc15",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-BCON",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [
+        "Flashing Beacon / Strobe"
+      ],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.INTERCOM.OUTDOOR",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA Outdoor Intercom Station",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_paga_intercom",
+        "color": "#f59e0b",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-INTR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [
+        "Outdoor Intercom Station"
+      ],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.CAB.MAIN",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA Main Equipment Cabinet",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_paga_main_cabinet",
+        "color": "#ca8a04",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-CABN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PCCTV.CAM.PTZ-OUTDOOR",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Outdoor PTZ CCTV Camera",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_cctv_ptz",
+        "color": "#0d9488",
+        "category": "CCTV",
+        "layer": "E-SE-EQUP-PTZC",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PCCTV"
+      },
+      "matchNames": [
+        "Outdoor PTZ Camera"
+      ],
+      "typeCode": "PCCTV",
+      "classification": {
+        "system": "PCCTV",
+        "subsystem": "PCCTV"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PCCTV.POLE.CAMERA",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "CCTV Camera Pole",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_cctv_camera_pole",
+        "color": "#0f766e",
+        "category": "CCTV",
+        "layer": "U-SE-EQUP-POLE",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PCCTV"
+      },
+      "matchNames": [],
+      "typeCode": "PCCTV",
+      "classification": {
+        "system": "PCCTV",
+        "subsystem": "PCCTV"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PCCTV.CAB.LOCAL",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "CCTV Local Equipment Cabinet",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_cctv_local_cabinet",
+        "color": "#14b8a6",
+        "category": "CCTV",
+        "layer": "E-SE-EQUP-CABN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PCCTV"
+      },
+      "matchNames": [],
+      "typeCode": "PCCTV",
+      "classification": {
+        "system": "PCCTV",
+        "subsystem": "PCCTV"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PCCTV.SERVER.VMS",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "CCTV / VMS Server",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_cctv_vms_server",
+        "color": "#115e59",
+        "category": "CCTV",
+        "layer": "E-SE-EQUP-VMSS",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PCCTV"
+      },
+      "matchNames": [],
+      "typeCode": "PCCTV",
+      "classification": {
+        "system": "PCCTV",
+        "subsystem": "PCCTV"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.REX.PUSH-BUTTON",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Request-to-Exit Push Button",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_acs_request_exit",
+        "color": "#2563eb",
+        "category": "Security & ACS",
+        "layer": "E-SE-EQUP-REX",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SACS.CTRL.LOCAL-DOOR",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Access Control Local Door Controller",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_acs_local_controller",
+        "color": "#1d4ed8",
+        "category": "Security & ACS",
+        "layer": "E-SE-EQUP-LDC",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "SACS"
+      },
+      "matchNames": [
+        "Local Door Controller"
+      ],
+      "typeCode": "SACS",
+      "classification": {
+        "system": "SACS",
+        "subsystem": "SACS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "SACS.READER.MUSTER",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "EPOB / Mustering Card Reader",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_acs_muster_reader",
+        "color": "#1e40af",
+        "category": "Security & ACS",
+        "layer": "E-SE-EQUP-MUST",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "SACS"
+      },
+      "matchNames": [],
+      "typeCode": "SACS",
+      "classification": {
+        "system": "SACS",
+        "subsystem": "SACS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "CBL.SENSOR.PIDS-FENCE",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PIDS Fence Sensor Cable",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#ef4444",
+        "category": "PIDS",
+        "layer": "U-SE-CABL-PIDS",
+        "slack": 5,
+        "waste": 10,
+        "tagPrefix": "CBL"
+      },
+      "matchNames": [
+        "Fence Sensor Cable"
+      ],
+      "typeCode": "CBL",
+      "classification": {
+        "system": "CBL",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.BOX.PIDS-ZONE",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PIDS Zone Splice / Processor Box",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_pids_zone_box",
+        "color": "#dc2626",
+        "category": "PIDS",
+        "layer": "U-SE-EQUP-PIDS",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [
+        "Zone Splice / Processor Box"
+      ],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.BARRIER.PIDS-MICROWAVE",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PIDS Microwave Barrier",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_pids_microwave",
+        "color": "#b91c1c",
+        "category": "PIDS",
+        "layer": "U-SE-EQUP-MWAV",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [
+        "Microwave Barrier"
+      ],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "TEL.PHONE.WALL-IP",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Wall-Mounted IP Telephone",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_telephone_wall",
+        "color": "#06b6d4",
+        "category": "Telephony",
+        "layer": "E-TC-WALL-PHON",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "TEL"
+      },
+      "matchNames": [],
+      "typeCode": "TEL",
+      "classification": {
+        "system": "TEL",
+        "subsystem": "TEL"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "TEL.PHONE.WP-EX",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Weatherproof / Ex Telephone",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_telephone_outdoor",
+        "color": "#0891b2",
+        "category": "Telephony",
+        "layer": "U-TC-EQUP-PHON",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "TEL"
+      },
+      "matchNames": [],
+      "typeCode": "TEL",
+      "classification": {
+        "system": "TEL",
+        "subsystem": "TEL"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "TEL.PBX.IP",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "IP-PBX / Voice Gateway",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_telephone_pbx",
+        "color": "#0e7490",
+        "category": "Telephony",
+        "layer": "E-TC-EQUP-IPBX",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "TEL"
+      },
+      "matchNames": [],
+      "typeCode": "TEL",
+      "classification": {
+        "system": "TEL",
+        "subsystem": "TEL"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "RDO.ANT.INDOOR",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Indoor Radio Repeating Antenna",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_radio_indoor_antenna",
+        "color": "#7c3aed",
+        "category": "Radio",
+        "layer": "E-TC-EQUP-ANTN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "RDO"
+      },
+      "matchNames": [],
+      "typeCode": "RDO",
+      "classification": {
+        "system": "RDO",
+        "subsystem": "RDO"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "RDO.ANT.OUTDOOR-UHF-VHF",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Outdoor UHF / VHF Antenna",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_radio_outdoor_antenna",
+        "color": "#6d28d9",
+        "category": "Radio",
+        "layer": "U-TC-EQUP-ANTN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "RDO"
+      },
+      "matchNames": [],
+      "typeCode": "RDO",
+      "classification": {
+        "system": "RDO",
+        "subsystem": "RDO"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "RDO.BTS.REPEATER",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Radio Base Station / Repeater",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_radio_base_station",
+        "color": "#5b21b6",
+        "category": "Radio",
+        "layer": "E-TC-EQUP-RADO",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "RDO"
+      },
+      "matchNames": [],
+      "typeCode": "RDO",
+      "classification": {
+        "system": "RDO",
+        "subsystem": "RDO"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.MMS.WEATHER-STATION",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Meteorological Weather Station",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_mms_weather_station",
+        "color": "#0f766e",
+        "category": "MMS",
+        "layer": "U-TC-EQUP-MET",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.MMS.WIND-SENSOR",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Wind Speed and Direction Sensor",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_mms_wind_sensor",
+        "color": "#0d9488",
+        "category": "MMS",
+        "layer": "U-TC-EQUP-WIND",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "DAT.CAB.MMS",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "MMS Data Acquisition Cabinet",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_mms_cabinet",
+        "color": "#115e59",
+        "category": "MMS",
+        "layer": "E-TC-EQUP-MMSC",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "DAT"
+      },
+      "matchNames": [],
+      "typeCode": "DAT",
+      "classification": {
+        "system": "DAT",
+        "subsystem": "DAT"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.IPTV.OUTLET",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "IPTV / Entertainment Outlet",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_iptv_outlet",
+        "color": "#db2777",
+        "category": "Entertainment",
+        "layer": "E-TC-WALL-IPTV",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.IPTV.DISPLAY",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "IPTV Display / Television",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_iptv_display",
+        "color": "#be185d",
+        "category": "Entertainment",
+        "layer": "E-TC-EQUP-DISP",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "DAT.IPTV.HEADEND",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "IPTV Headend / Media Server",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_iptv_headend",
+        "color": "#9d174d",
+        "category": "Entertainment",
+        "layer": "E-TC-EQUP-IPTV",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "DAT"
+      },
+      "matchNames": [],
+      "typeCode": "DAT",
+      "classification": {
+        "system": "DAT",
+        "subsystem": "DAT"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "RDO.TOWER.STRUCTURE",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Telecom Tower / Antenna Support Structure",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_tower_structure",
+        "color": "#475569",
+        "category": "Tower & Mobile",
+        "layer": "U-TC-EQUP-TOWR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "RDO"
+      },
+      "matchNames": [],
+      "typeCode": "RDO",
+      "classification": {
+        "system": "RDO",
+        "subsystem": "RDO"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "RDO.ANT.LTE-SECTOR",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "4G / LTE Sector Antenna",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_tower_lte_antenna",
+        "color": "#334155",
+        "category": "Tower & Mobile",
+        "layer": "U-TC-EQUP-LTEA",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "RDO"
+      },
+      "matchNames": [],
+      "typeCode": "RDO",
+      "classification": {
+        "system": "RDO",
+        "subsystem": "RDO"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "RDO.LIGHT.AVIATION",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Aviation Obstruction Warning Light",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_tower_obstruction_light",
+        "color": "#ef4444",
+        "category": "Tower & Mobile",
+        "layer": "U-TC-EQUP-AOWL",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "RDO"
+      },
+      "matchNames": [],
+      "typeCode": "RDO",
+      "classification": {
+        "system": "RDO",
+        "subsystem": "RDO"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.UPS.TELECOM",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Telecom UPS / Battery Backup",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_shutdown_telecom_ups",
+        "color": "#22c55e",
+        "category": "Power & Integration",
+        "layer": "E-TC-EQUP-UPS",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.PANEL.DC-DIST",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Telecom DC Distribution Panel",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_shutdown_dc_panel",
+        "color": "#16a34a",
+        "category": "Power & Integration",
+        "layer": "E-TC-EQUP-DCDP",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.PANEL.INTERFACE-RELAY",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Telecom Interface Relay Panel",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_shutdown_interface_panel",
+        "color": "#15803d",
+        "category": "Power & Integration",
+        "layer": "E-TC-EQUP-INTR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "MIS.BAR.GROUNDING",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "Telecom Main Grounding Bar",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "library_shutdown_ground_bar",
+        "color": "#166534",
+        "category": "Power & Integration",
+        "layer": "E-TC-EQUP-GRND",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "MIS"
+      },
+      "matchNames": [],
+      "typeCode": "MIS",
+      "classification": {
+        "system": "MIS",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.HORN.WP-25W-B",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA LOUDSPEAKER - WEATHERPROOF HORN 25W - NETWORK \"B\"",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "paga_speaker_b",
+        "color": "#2563EB",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-SPKR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.SPK.CEIL-1W-NET-A",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA INDOOR CEILING SPEAKER 1W - NETWORK \"A\"",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "ceiling_speaker_a",
+        "color": "#FBBF24",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-SPKR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.SPK.CEIL-1W-NET-B",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA INDOOR CEILING SPEAKER 1W - NETWORK \"B\"",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "ceiling_speaker_b",
+        "color": "#60A5FA",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-SPKR",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.JB.FIELD",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "TELECOM / PAGA FIELD JUNCTION BOX",
+        "type": "point",
+        "unit": "pcs",
+        "symbol": "telecom_cabinet",
+        "color": "#8B5CF6",
+        "category": "Network",
+        "layer": "E-TC-EQUP-CABN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.CBL.SPEAKER-PROV-A",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA SPEAKER CABLE \"A\" - 2C x 2.5 mm2 (PROVISIONAL)",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#F59E0B",
+        "category": "PAGA",
+        "layer": "E-PA-CABL-NETA",
+        "slack": 1,
+        "waste": 5,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.CBL.SPEAKER-PROV-B",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA SPEAKER CABLE \"B\" - 2C x 2.5 mm2 (PROVISIONAL)",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#2563EB",
+        "category": "PAGA",
+        "layer": "E-PA-CABL-NETB",
+        "slack": 1,
+        "waste": 5,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.CBL.HSS-HOMERUN",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA HSS / INTERCOM HOME-RUN CABLE - VENDOR TBD",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#06B6D4",
+        "category": "Telephony",
+        "layer": "E-TC-CABL-HSS",
+        "slack": 1,
+        "waste": 5,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.CAB.SYSTEM-A",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA MAIN SYSTEM CABINET \"A\"",
+        "type": "point",
+        "unit": "set",
+        "symbol": "telecom_cabinet",
+        "color": "#F59E0B",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-CABN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.CAB.SYSTEM-B",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA MAIN SYSTEM CABINET \"B\"",
+        "type": "point",
+        "unit": "set",
+        "symbol": "telecom_cabinet",
+        "color": "#2563EB",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-CABN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.CTRL.BEACON-XBC",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA FLASHING BEACON MASTER CONTROLLER (4 XBC 001)",
+        "type": "point",
+        "unit": "set",
+        "symbol": "telecom_cabinet",
+        "color": "#EF4444",
+        "category": "PAGA",
+        "layer": "E-PA-EQUP-CABN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.PANEL.HSS-INTERFACE",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA HSS / INTERCOM CENTRAL INTERFACE PANEL",
+        "type": "point",
+        "unit": "set",
+        "symbol": "telecom_cabinet",
+        "color": "#06B6D4",
+        "category": "Telephony",
+        "layer": "E-TC-EQUP-CABN",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "CDT.CONDUIT.EMT-1IN",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "1\" EMT CONDUIT",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#5fd1f7",
+        "category": "Containment",
+        "layer": "IVPS",
+        "slack": 0,
+        "waste": 0,
+        "tagPrefix": "CDT"
+      },
+      "matchNames": [],
+      "typeCode": "CDT",
+      "classification": {
+        "system": "CDT",
+        "subsystem": "MIS"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.CBL.TRUNK-2P12AWG",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA Speaker Trunk Cable - 2P-12AWG - OD 12.5 mm",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#F59E0B",
+        "category": "PAGA",
+        "layer": "E-PA-CABL-NETA",
+        "slack": 1,
+        "waste": 5,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    },
+    {
+      "key": "PAGA.CBL.TRUNK-4P18AWG",
+      "status": "active",
+      "replacedBy": null,
+      "material": {
+        "name": "PAGA Intercom Trunk Cable - 4P-18AWG - OD 11.9 mm",
+        "type": "path",
+        "unit": "m",
+        "symbol": "circle",
+        "color": "#06B6D4",
+        "category": "Telephony",
+        "layer": "E-TC-CABL-HSS",
+        "slack": 1,
+        "waste": 5,
+        "tagPrefix": "PAGA"
+      },
+      "matchNames": [],
+      "typeCode": "PAGA",
+      "classification": {
+        "system": "PAGA",
+        "subsystem": "PAGA"
+      },
+      "metadataDefaults": {}
+    }
+  ]
+}

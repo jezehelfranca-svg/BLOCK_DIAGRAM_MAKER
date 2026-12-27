@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "block-diagram-react-flow-v1",
+  "meta": { "title": "React Flow V1 Sample", "customMaterials": [] },
+  "nodes": [
+    { "id": "n1", "type": "telecom", "position": { "x": 80, "y": 100 }, "data": { "tag": "TC-001", "presetId": "telecom_cabinet", "deviceType": "Preset Symbol", "quantity": 1, "scale": 1, "description": "Telecom cabinet", "status": "Active", "metadata": {}, "sourceRef": "" } },
+    { "id": "n2", "type": "telecom", "position": { "x": 400, "y": 100 }, "data": { "tag": "AP-001", "presetId": "wap", "deviceType": "Preset Symbol", "quantity": 1, "scale": 1, "description": "Access point", "status": "Active", "metadata": {}, "sourceRef": "" } },
+    { "id": "z1", "type": "zone", "position": { "x": 20, "y": 40 }, "style": { "width": 600, "height": 300 }, "data": { "label": "ROOM A", "description": "", "lineColor": "#38bdf8", "lineStyle": "dashed", "lineWidth": 2, "fillColor": "#0ea5e90b" }, "zIndex": -10 }
+  ],
+  "edges": [
+    { "id": "e1", "source": "n1", "target": "n2", "type": "editable", "label": "Fiber A", "style": { "stroke": "#2563eb", "strokeWidth": 2.5 }, "data": { "medium": "Fiber", "service": "Data", "status": "Connected", "sourceRef": "", "vertices": [], "lineStyle": "solid", "lineColor": "#2563eb", "lineWidth": 2.5 } }
+  ]
+}

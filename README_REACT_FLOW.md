@@ -1,41 +1,70 @@
-# React Flow migration
+# HEC Telecom Block Diagram Studio (React Flow hybrid)
 
-This repository now contains a React + React Flow implementation beside the existing single-file HTML editor. The legacy editor remains available as `Telecom_Block_Diagram_Maker_CAD_Editing_V19.html` while the interaction layer is migrated incrementally.
+A React + React Flow engineering studio for telecom block diagrams. A single canonical database drives multiple drawing sheets, an Ultimate MTO bridge, engineering grids and four vector/text export formats. It ships as a normal Vite build **and** as one self-contained offline HTML file that runs from `file://` with no network. The legacy single-file editor (`Telecom_Block_Diagram_Maker_CAD_Editing_V19.html`) is retained alongside it.
 
-## Run
+## Commands
 
 ```bash
 npm install
-npm run dev
+npm run dev                          # Vite dev server
+npm test                             # node --test tests/*.test.mjs (includes the 500-device stress test)
+npm run build                        # vite build (runs extract-presets first) -> dist/
+npm run build:offline                # build + single-file offline bundle
+node scripts/smoke-browser.mjs       # headless Chrome/Edge smoke test of dist/ and the offline file://
 ```
 
-Production build:
+Run `npm test && npm run build && npm run build:offline` before declaring a change done; run the smoke script after `build:offline`.
 
-```bash
-npm run build
-```
+## Architecture
 
-## Implemented in the React editor
+### Canonical database vs. presentation sheets
+- Schema `block-diagram-hybrid-v2` separates the **canonical database** (`db`: elements, connections, zones, custom materials, tag convention, `libraryRef`, MTO links) from the **presentation model** (`sheets[]`: per-sheet element/zone layouts, edge waypoints, notes, paper size, title block).
+- An element exists once in `db` and is *placed* on a sheet through that sheet's `elementLayouts`. Deleting a placement never deletes the engineering record; use the Equipment Register to place or unplace.
+- **Derived off-page connectors (OPCs):** a connection whose two ends sit on different sheets produces a paired `OUT` / `IN` OPC with the remote sheet number, element tag and grid reference. OPCs are computed on demand and never stored, so they cannot drift from the database.
+- Legacy V19 and `block-diagram-react-flow-v1` projects are migrated on import; the legacy shape can still be exported.
 
-- React Flow canvas with pan, zoom, fit, MiniMap and grid backgrounds.
-- 8 connection handles per telecom node using loose connection mode.
-- Existing preset symbol catalog extracted from the legacy V19/V20 editor during dev/build.
-- Drag/drop and double-click symbol placement.
-- Multi-selection, marquee selection, keyboard deletion, node resize and snap-to-grid.
-- Source-based PAGA, PCCTV and IT/Voice starter diagrams.
-- Draw, Material, Annotate, View, and Setup tool strips for connection creation, zones, annotations, deletion, routing, duplicate, pan/zoom, grid, import/export, and project actions.
-- Custom material creation with engineering metadata, built-in symbol templates, rectangle/ellipse/line/freehand drawing, and sanitized SVG import.
-- Cable editing for label, medium, service, status, source, color, line type, width, and draggable route bends; links can be deleted from the property panel or keyboard.
-- Device and zone property editing with engineering metadata and source references.
-- Diagram register and CSV export.
-- Legacy-compatible JSON export: old-format `nodes`, `links`, `zones`, `notes` remain top-level; React Flow state is stored under `reactFlow`.
-- Import of both legacy project JSON and React Flow project JSON.
-- Local autosave and undo/redo snapshots.
-- Basic validation for duplicate tags, broken connections, orphan devices and missing source references.
+### Unified material / symbol catalogue
+- One catalogue merges the vendored **Ultimate MTO core library** (`src/data/mtoCoreLibrary.json`, `ultimate-mto-telecom` **revision 3**, 78 materials), the **261 BOQ preset symbols** extracted from the legacy editor, and project custom materials.
+- `libraryRef` is **no-downgrade**: an older revision never replaces a newer one.
+- Tags follow **`tagConvention` v2**, a data-driven formatter (no `eval`), so project prefixes, zero-padding and return suffixes are configurable per project.
+- `mtoCoreLibrary.json` is a vendored snapshot: re-vendor from the source repo and update `librarySha256` / `sourceCommit` in `src/data/mtoContractMeta.json`; do not hand-edit it.
 
-## Deliberately retained in the legacy editor during migration
+### Ultimate MTO bidirectional bridge (MTO Bridge dialog)
+- **Import** an MTO project as a new multi-sheet diagram. Devices are grouped by zone, tiered, and paginated across sheets automatically.
+- **Compare & Reconcile** the current diagram with an MTO file and apply per-item decisions.
+- **D-024 / D-025 Cable Schedule CSV** with the headers `Cable No.`, `From`, `To`, `Cable Type`, `OD (mm)`, `Route`, `Qty`.
+- **Logical Seed JSON** for round-tripping back to MTO: no coordinates and no lengths are fabricated.
+- Contract invariants: point tags live in `metadata.tagName`; `projectZones` are plain strings; `wbsZones` are polygons; `routeAllowanceLength` is kept apart from `routeVerticalLength`; paths link endpoints with `linkedFromId` / `linkedToId`. Calibration is `{ pixelsPerUnit, unit }`, and `pixelsPerUnit: 0` (unit `px`) means **uncalibrated**: physical lengths are `null` and pixel counts are never reported as real-world lengths.
 
-- Existing PDF/SVG/DXF drawing export engine.
-- Exact V19 CAD route-grip behavior and advanced PDF/SVG/DXF drawing export remain available in the legacy editor.
+### Engineering grids, calculators and consistency checking
+- **Register** opens four bidirectional Engineering Grids: Equipment Register, Cable & Circuit Schedule, OPC Cross-Reference and BOQ Roll-up. Edits write back to the canonical database.
+- **Cardinal Rounding Rule:** full precision is stored; values are rounded **up once**, only at display/export time (hundredths for the fields in `mtoContractMeta.json` → `cardinalRounding.hundredthFields`), with a `1e-9` epsilon before the ceiling. Rounded values are never re-rounded or summed.
+- **PAGA loop and PoE budget calculators** feed the BOQ and the QA rules.
+- **Consistency Checker** (the **Validation** drawer): duplicate tags, broken/orphan connections, missing source references, PAGA/PoE findings; selecting a finding jumps to its sheet and selects the item.
 
-These should be ported after React Flow editing parity is validated so export and CAD behavior are not regressed by the UI migration.
+### Exports (Export… dialog)
+| Format | Notes |
+| --- | --- |
+| Native vector **SVG** | One standalone drawing per sheet, colour or monochrome, sanitised symbol artwork |
+| **Vector PDF 1.4** | All sheets plus schedules, no embedded fonts, no CDNs |
+| **Layered AutoCAD DXF** (`AC1009`) | R12 layers by subsystem/category, tiled model space |
+| **Hardened CSV** | Equipment, cable, OPC, BOQ and D-024 registers; formula-injection neutralised, RFC 4180 quoting |
+| JSON | Hybrid v2 project (lossless), MTO logical seed, legacy V19 |
+
+### Offline bundle
+`npm run build:offline` inlines the Vite CSS and JS (base64-encoded so the HTML parser never sees script text) into `Telecom_Block_Diagram_Maker_ReactFlow_Offline.html` and sets the title to `HEC Telecom Block Diagram Studio - Offline`. Before writing the file the script enforces and reports:
+- bundle size strictly **under 3.5 MB** (if the inline legacy-editor copy would break the cap it is omitted and the app falls back to the sibling link);
+- **zero** CDN / web-font / remote-CSS references and no `src=` / `href=` pointing to `assets/`;
+- exactly one closing script tag.
+
+## Verification
+
+- `tests/perf-stress.test.mjs` generates a synthetic **500-device / 650-cable** MTO project and runs the whole pipeline in Node (`parseMtoProject` → `buildProjectFromMto` → `projectSheetToFlow` → `validateProject` → `computeBoqSummary` → SVG → PDF → DXF → D-024 CSV). It asserts completion in **under 3000 ms**, exact element/cable counts, multiple sheets with paired OPCs, and valid output from all four exports.
+- `node scripts/smoke-browser.mjs` (zero dependencies; needs Node 22 and Chrome or Edge) drives a headless browser over the CDP and checks, in both modes, that the title renders, `SH-01`/`SH-02` tabs exist and switch, **Register** shows the four grid tabs, **Validation**, **MTO Bridge** and **Export…** open, and no uncaught exception or `console.error` occurs.
+  - **(A)** the built `dist/` served over `http://127.0.0.1:<port>/`;
+  - **(B)** the offline HTML opened via `file://` with every non-`file:`/`data:`/`blob:` request aborted, proving it runs fully offline.
+  - Browser lookup: `MTO_BROWSER_PATH`, then the default Chrome / Edge install paths. Exit codes: `0` pass, `1` failure, `2` no browser (or no build output) found.
+
+## Branding
+
+No third-party trademarked names or assets are used in code, UI, symbols, fixtures or exports; only open formats (SVG, JSON, CSV, PDF, DXF) are used.
