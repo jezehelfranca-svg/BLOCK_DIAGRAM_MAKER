@@ -23,7 +23,10 @@ npm run build
 - Drag/drop and double-click symbol placement.
 - Multi-selection, marquee selection, keyboard deletion, node resize and snap-to-grid.
 - Source-based PAGA, PCCTV and IT/Voice starter diagrams.
-- Device/edge property editing with engineering metadata and source references.
+- Draw, Material, Annotate, View, and Setup tool strips for connection creation, zones, annotations, deletion, routing, duplicate, pan/zoom, grid, import/export, and project actions.
+- Custom material creation with engineering metadata, built-in symbol templates, rectangle/ellipse/line/freehand drawing, and sanitized SVG import.
+- Cable editing for label, medium, service, status, source, color, line type, width, and draggable route bends; links can be deleted from the property panel or keyboard.
+- Device and zone property editing with engineering metadata and source references.
 - Diagram register and CSV export.
 - Legacy-compatible JSON export: old-format `nodes`, `links`, `zones`, `notes` remain top-level; React Flow state is stored under `reactFlow`.
 - Import of both legacy project JSON and React Flow project JSON.
@@ -33,7 +36,6 @@ npm run build
 ## Deliberately retained in the legacy editor during migration
 
 - Existing PDF/SVG/DXF drawing export engine.
-- Manual route bend-node editing and the exact V19 CAD route-grip behavior.
-- Custom symbol builder/import workflow.
+- Exact V19 CAD route-grip behavior and advanced PDF/SVG/DXF drawing export remain available in the legacy editor.
 
 These should be ported after React Flow editing parity is validated so export and CAD behavior are not regressed by the UI migration.

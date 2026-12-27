@@ -7,8 +7,11 @@ const root = resolve(here, '..');
 const dist = resolve(root, 'dist');
 const distIndex = resolve(dist, 'index.html');
 const output = resolve(root, 'Telecom_Block_Diagram_Maker_ReactFlow_Offline.html');
+const legacyEditor = resolve(root, 'Telecom_Block_Diagram_Maker_CAD_Editing_V19.html');
 
 const built = readFileSync(distIndex, 'utf8');
+const legacyHtml = readFileSync(legacyEditor, 'utf8');
+const legacyHtmlBase64 = Buffer.from(legacyHtml, 'utf8').toString('base64');
 
 const cssMatch = built.match(/<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+)["'][^>]*>/i)
   || built.match(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/i);
@@ -51,6 +54,7 @@ ${css}
 <body>
 <div id="root"></div>
 <script>
+window.__HEC_LEGACY_EDITOR_BASE64__ = '${legacyHtmlBase64}';
 (function(){
   try {
     var binary = atob('${jsBase64}');
