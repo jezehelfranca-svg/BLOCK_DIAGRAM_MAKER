@@ -354,6 +354,14 @@ export default function App() {
 
   const placeEntry = useCallback((entry) => canvasRef.current?.placeEntry(entry), []);
 
+  // Selection-equality guard: skip redundant state updates when React Flow re-reports an unchanged selection.
+  const handleSelect = useCallback((next) => {
+    setSelection((prev) => (
+      prev === next
+      || (prev && next && prev.kind === next.kind && prev.id === next.id && prev.count === next.count)
+    ) ? prev : next);
+  }, []);
+
   const addMaterialByName = (fragment) => {
     const entry = catalog.entries.find((e) => e.source !== 'library' && e.name.toLowerCase().includes(fragment));
     if (entry) canvasRef.current?.placeEntry(entry); else setPaletteQuery(fragment);
@@ -512,7 +520,7 @@ export default function App() {
                 gridVisible={gridVisible}
                 onTransaction={commit}
                 onNotify={notify}
-                onSelect={setSelection}
+                onSelect={handleSelect}
                 onJumpToSheet={jumpTo}
                 focusRequest={focusRequest}
                 hiddenSubsystems={hiddenSubsystems}
