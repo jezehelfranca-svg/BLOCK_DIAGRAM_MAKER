@@ -1,0 +1,658 @@
+{
+ "version": "2.4",
+ "savedAt": "2026-12-30T00:00:00Z",
+ "documentRef": null,
+ "calibration": {
+  "pixelsPerUnit": 18.9,
+  "realLength": null,
+  "unit": "m"
+ },
+ "materials": [
+  {
+   "id": "mat-a",
+   "name": "Switch block",
+   "type": "point",
+   "unit": "pcs",
+   "color": "#3B82F6",
+   "subsystem": "DATA_NETWORK",
+   "category": "Network",
+   "layer": "E-TC-DATA-3",
+   "slack": 0,
+   "waste": 0,
+   "symbol": "circle"
+  },
+  {
+   "id": "mat-link",
+   "name": "Schematic fibre link",
+   "type": "path",
+   "unit": "m",
+   "color": "#DB2777",
+   "subsystem": "OSP",
+   "category": "Cables",
+   "layer": "E-TC-CABL-SCHEMATIC",
+   "slack": 0,
+   "waste": 0,
+   "symbol": "circle"
+  }
+ ],
+ "takeoffs": [
+  {
+   "id": "T1-A",
+   "type": "point",
+   "materialId": "mat-a",
+   "page": 1,
+   "points": [
+    {
+     "x": 600,
+     "y": 500,
+     "z": 0
+    }
+   ],
+   "zone": "TEL-01 zone",
+   "angle": 0,
+   "metadata": {
+    "tagName": "A-001",
+    "system": "TEL-01",
+    "subsystem": "DATA_NETWORK",
+    "description": "Core switch",
+    "wbs": "100",
+    "cwa": "CWA-1",
+    "status": "Conceptual",
+    "cableEntryElevation": "EL +0.000",
+    "elevation": 0,
+    "quantityBasis": "SCHEMATIC_SYMBOL_ONLY",
+    "excludeFromMto": true
+   },
+   "physicalValue": null
+  },
+  {
+   "id": "T1-B",
+   "type": "point",
+   "materialId": "mat-a",
+   "page": 1,
+   "points": [
+    {
+     "x": 1800,
+     "y": 500,
+     "z": 0
+    }
+   ],
+   "zone": "TEL-01 zone",
+   "angle": 0,
+   "metadata": {
+    "tagName": "B-001",
+    "system": "TEL-01",
+    "subsystem": "DATA_NETWORK",
+    "description": "Existing cabinet",
+    "wbs": "100",
+    "cwa": "CWA-1",
+    "status": "Conceptual",
+    "cableEntryElevation": "EL +0.000",
+    "elevation": 0,
+    "quantityBasis": "SCHEMATIC_SYMBOL_ONLY",
+    "excludeFromMto": true
+   },
+   "physicalValue": null
+  },
+  {
+   "id": "T1-C",
+   "type": "point",
+   "materialId": "mat-a",
+   "page": 1,
+   "points": [
+    {
+     "x": 1800,
+     "y": 1100,
+     "z": 0
+    }
+   ],
+   "zone": "TEL-01 zone",
+   "angle": 0,
+   "metadata": {
+    "tagName": "C-001",
+    "system": "TEL-01",
+    "subsystem": "DATA_NETWORK",
+    "description": "Edge switch",
+    "wbs": "TBC",
+    "cwa": "CWA-1",
+    "status": "Conceptual",
+    "cableEntryElevation": "EL +0.000",
+    "elevation": 0,
+    "quantityBasis": "SCHEMATIC_SYMBOL_ONLY",
+    "excludeFromMto": true
+   },
+   "physicalValue": null
+  },
+  {
+   "id": "T1-SC",
+   "type": "point",
+   "materialId": "mat-a",
+   "page": 1,
+   "points": [
+    {
+     "x": 1500,
+     "y": 500,
+     "z": 0
+    }
+   ],
+   "zone": "TEL-01 zone",
+   "angle": 0,
+   "metadata": {
+    "tagName": "SC-AB-B",
+    "system": "TEL-01",
+    "subsystem": "DATA_NETWORK",
+    "description": "Splice closure on LINK-AB at B-001",
+    "wbs": "100",
+    "cwa": "CWA-1",
+    "status": "Conceptual",
+    "cableEntryElevation": "EL +0.000",
+    "elevation": 0,
+    "quantityBasis": "SCHEMATIC_SYMBOL_ONLY",
+    "excludeFromMto": true,
+    "spliceOnLink": "LINK-AB",
+    "atNode": "B-001"
+   },
+   "physicalValue": null
+  },
+  {
+   "id": "T1-LAB",
+   "type": "path",
+   "materialId": "mat-link",
+   "page": 1,
+   "points": [
+    {
+     "x": 840,
+     "y": 500
+    },
+    {
+     "x": 1200,
+     "y": 500
+    },
+    {
+     "x": 1200,
+     "y": 500
+    },
+    {
+     "x": 1560,
+     "y": 500
+    }
+   ],
+   "zone": "TEL-01 zone",
+   "metadata": {
+    "tagName": "LINK-AB",
+    "system": "TEL-01",
+    "subsystem": "OSP",
+    "description": "link LINK-AB",
+    "status": "Conceptual",
+    "linkedFromId": "T1-A",
+    "linkedToId": "T1-B",
+    "cableType": "FIBER",
+    "linkMedium": "SINGLE_MODE_FIBER",
+    "cableTag": "TEL01-FOC-001",
+    "excludeFromMto": true,
+    "scheduleStatus": "OWNER"
+   },
+   "physicalValue": null
+  },
+  {
+   "id": "T1-LBC",
+   "type": "path",
+   "materialId": "mat-link",
+   "page": 1,
+   "points": [
+    {
+     "x": 1800,
+     "y": 610
+    },
+    {
+     "x": 1800,
+     "y": 990
+    }
+   ],
+   "zone": "TEL-01 zone",
+   "metadata": {
+    "tagName": "LINK-BC",
+    "system": "TEL-01",
+    "subsystem": "OSP",
+    "description": "link LINK-BC",
+    "status": "Conceptual",
+    "linkedFromId": "T1-B",
+    "linkedToId": "T1-C",
+    "cableType": "FIBER",
+    "linkMedium": "SINGLE_MODE_FIBER",
+    "cableTag": "TEL01-FOC-002",
+    "excludeFromMto": true,
+    "scheduleStatus": "OWNER"
+   },
+   "physicalValue": null
+  },
+  {
+   "id": "T2-D",
+   "type": "point",
+   "materialId": "mat-a",
+   "page": 2,
+   "points": [
+    {
+     "x": 600,
+     "y": 500,
+     "z": 0
+    }
+   ],
+   "zone": "TEL-02 zone",
+   "angle": 0,
+   "metadata": {
+    "tagName": "D-001",
+    "system": "TEL-02",
+    "subsystem": "DATA_NETWORK",
+    "description": "Head end",
+    "wbs": "100",
+    "cwa": "CWA-1",
+    "status": "Conceptual",
+    "cableEntryElevation": "EL +0.000",
+    "elevation": 0,
+    "quantityBasis": "SCHEMATIC_SYMBOL_ONLY",
+    "excludeFromMto": true
+   },
+   "physicalValue": null
+  },
+  {
+   "id": "T2-E",
+   "type": "point",
+   "materialId": "mat-a",
+   "page": 2,
+   "points": [
+    {
+     "x": 1800,
+     "y": 500,
+     "z": 0
+    }
+   ],
+   "zone": "TEL-02 zone",
+   "angle": 0,
+   "metadata": {
+    "tagName": "E-001",
+    "system": "TEL-02",
+    "subsystem": "DATA_NETWORK",
+    "description": "Handset group",
+    "wbs": "100",
+    "cwa": "CWA-1",
+    "status": "Conceptual",
+    "cableEntryElevation": "EL +0.000",
+    "elevation": 0,
+    "quantityBasis": "SCHEMATIC_SYMBOL_ONLY",
+    "excludeFromMto": true
+   },
+   "physicalValue": null
+  },
+  {
+   "id": "T2-LDE",
+   "type": "path",
+   "materialId": "mat-link",
+   "page": 2,
+   "points": [
+    {
+     "x": 840,
+     "y": 500
+    },
+    {
+     "x": 1560,
+     "y": 500
+    }
+   ],
+   "zone": "TEL-02 zone",
+   "metadata": {
+    "tagName": "LINK-DE",
+    "system": "TEL-02",
+    "subsystem": "OSP",
+    "description": "link LINK-DE",
+    "status": "Conceptual",
+    "linkedFromId": "T2-D",
+    "linkedToId": "T2-E",
+    "cableType": "FIBER",
+    "linkMedium": "SINGLE_MODE_FIBER",
+    "cableTag": "TEL02-DAT-001",
+    "excludeFromMto": true,
+    "scheduleStatus": "OWNER"
+   },
+   "physicalValue": null
+  },
+  {
+   "id": "T12-LAD",
+   "type": "path",
+   "materialId": "mat-link",
+   "page": 2,
+   "points": [
+    {
+     "x": 600,
+     "y": 610
+    },
+    {
+     "x": 600,
+     "y": 900
+    }
+   ],
+   "zone": "TEL-02 zone",
+   "metadata": {
+    "tagName": "LINK-AD",
+    "system": "TEL-02",
+    "subsystem": "OSP",
+    "description": "link LINK-AD",
+    "status": "Conceptual",
+    "linkedFromId": "T1-A",
+    "linkedToId": "T2-D",
+    "cableType": "FIBER",
+    "linkMedium": "SINGLE_MODE_FIBER",
+    "cableTag": "TEL12-X-001",
+    "excludeFromMto": true,
+    "scheduleStatus": "OWNER"
+   },
+   "physicalValue": null
+  }
+ ],
+ "routeSegments": [],
+ "routeNodes": [],
+ "annotations": [
+  {
+   "id": "TEL01-TITLE",
+   "type": "text",
+   "page": 1,
+   "points": [
+    {
+     "x": 180,
+     "y": 170
+    }
+   ],
+   "text": "TEL-01 DATA LAN | SYSTEM BLOCK DIAGRAM | REV 19 | PRELIMINARY",
+   "color": "#173B70",
+   "labelScale": 1.5
+  },
+  {
+   "id": "TEL01-LBL-A-001",
+   "type": "text",
+   "page": 1,
+   "points": [
+    {
+     "x": 380,
+     "y": 520
+    }
+   ],
+   "text": "Core switch",
+   "color": "#1F2937",
+   "labelScale": 0.8
+  },
+  {
+   "id": "TEL01-TAG-LINK-AB",
+   "type": "text",
+   "page": 1,
+   "points": [
+    {
+     "x": 1200,
+     "y": 470
+    }
+   ],
+   "text": "TEL01-FOC-001",
+   "color": "#DB2777",
+   "labelScale": 0.6
+  },
+  {
+   "id": "TEL01-META-A-001",
+   "type": "text",
+   "page": 1,
+   "points": [
+    {
+     "x": 380,
+     "y": 640
+    }
+   ],
+   "text": "WBS 100 | PROPOSED | basis note",
+   "color": "#475569",
+   "labelScale": 0.65
+  },
+  {
+   "id": "TEL01-HOLDS",
+   "type": "text",
+   "page": 1,
+   "points": [
+    {
+     "x": 180,
+     "y": 1500
+    }
+   ],
+   "text": "DESIGN HOLDS: route survey",
+   "color": "#9A3412"
+  },
+  {
+   "id": "TEL02-TITLE",
+   "type": "text",
+   "page": 2,
+   "points": [
+    {
+     "x": 180,
+     "y": 170
+    }
+   ],
+   "text": "TEL-02 VOIP TELEPHONE | SYSTEM BLOCK DIAGRAM | REV 19 | PRELIMINARY",
+   "color": "#173B70",
+   "labelScale": 1.5
+  }
+ ],
+ "projectZones": [
+  "Default",
+  "TEL-01 zone",
+  "TEL-02 zone"
+ ],
+ "activeZone": "TEL-01 zone",
+ "pageNum": 1,
+ "canvasState": {
+  "width": 4767,
+  "height": 3367,
+  "originalPageWidth": 4767.88
+ },
+ "customSvgSymbols": [],
+ "drawingSource": {
+  "type": "pdf",
+  "name": "background.pdf",
+  "encoding": "base64",
+  "content": "JVBERi0="
+ },
+ "wbsZones": [
+  {
+   "id": "T1-A-WBS",
+   "type": "polygon",
+   "page": 1,
+   "points": [
+    {
+     "x": 360,
+     "y": 395
+    },
+    {
+     "x": 840,
+     "y": 395
+    },
+    {
+     "x": 840,
+     "y": 605
+    },
+    {
+     "x": 360,
+     "y": 605
+    }
+   ],
+   "name": "WBS 100",
+   "wbs": "100",
+   "cwa": "CWA-1",
+   "boundaryType": "wbs-zone",
+   "metadata": {
+    "purpose": "LOGICAL_BLOCK_ENCLOSURE",
+    "nodeId": "A-001"
+   }
+  },
+  {
+   "id": "T1-B-WBS",
+   "type": "polygon",
+   "page": 1,
+   "points": [
+    {
+     "x": 1560,
+     "y": 395
+    },
+    {
+     "x": 2040,
+     "y": 395
+    },
+    {
+     "x": 2040,
+     "y": 605
+    },
+    {
+     "x": 1560,
+     "y": 605
+    }
+   ],
+   "name": "WBS 100",
+   "wbs": "100",
+   "cwa": "CWA-1",
+   "boundaryType": "wbs-zone",
+   "metadata": {
+    "purpose": "LOGICAL_BLOCK_ENCLOSURE",
+    "nodeId": "B-001"
+   }
+  },
+  {
+   "id": "T1-C-WBS",
+   "type": "polygon",
+   "page": 1,
+   "points": [
+    {
+     "x": 1560,
+     "y": 995
+    },
+    {
+     "x": 2040,
+     "y": 995
+    },
+    {
+     "x": 2040,
+     "y": 1205
+    },
+    {
+     "x": 1560,
+     "y": 1205
+    }
+   ],
+   "name": "WBS 100",
+   "wbs": "100",
+   "cwa": "CWA-1",
+   "boundaryType": "wbs-zone",
+   "metadata": {
+    "purpose": "LOGICAL_BLOCK_ENCLOSURE",
+    "nodeId": "C-001"
+   }
+  },
+  {
+   "id": "T2-D-WBS",
+   "type": "polygon",
+   "page": 2,
+   "points": [
+    {
+     "x": 360,
+     "y": 395
+    },
+    {
+     "x": 840,
+     "y": 395
+    },
+    {
+     "x": 840,
+     "y": 605
+    },
+    {
+     "x": 360,
+     "y": 605
+    }
+   ],
+   "name": "WBS 100",
+   "wbs": "100",
+   "cwa": "CWA-1",
+   "boundaryType": "wbs-zone",
+   "metadata": {
+    "purpose": "LOGICAL_BLOCK_ENCLOSURE",
+    "nodeId": "D-001"
+   }
+  },
+  {
+   "id": "T2-E-WBS",
+   "type": "polygon",
+   "page": 2,
+   "points": [
+    {
+     "x": 1560,
+     "y": 395
+    },
+    {
+     "x": 2040,
+     "y": 395
+    },
+    {
+     "x": 2040,
+     "y": 605
+    },
+    {
+     "x": 1560,
+     "y": 605
+    }
+   ],
+   "name": "WBS 100",
+   "wbs": "100",
+   "cwa": "CWA-1",
+   "boundaryType": "wbs-zone",
+   "metadata": {
+    "purpose": "LOGICAL_BLOCK_ENCLOSURE",
+    "nodeId": "E-001"
+   }
+  }
+ ],
+ "logicalBlockDiagrams": {
+  "schema_version": "1.0",
+  "systems": {
+   "TEL-01": {
+    "page": 1,
+    "nodes": [
+     {
+      "id": "A-001",
+      "label": "Core switch",
+      "kind": "HEAD_END",
+      "status": "PROPOSED"
+     },
+     {
+      "id": "B-001",
+      "label": "Existing cabinet",
+      "kind": "EXISTING_NETWORK_INTERFACE",
+      "status": "EXISTING_INTERFACE"
+     },
+     {
+      "id": "C-001",
+      "label": "Edge",
+      "kind": "ENDPOINT",
+      "status": "INTERFACE_ONLY"
+     }
+    ]
+   },
+   "TEL-02": {
+    "page": 2,
+    "nodes": [
+     {
+      "id": "D-001",
+      "label": "Head end",
+      "kind": "HEAD_END",
+      "status": "REQUIRED_NEW"
+     }
+    ]
+   }
+  }
+ },
+ "libraryRef": {
+  "libraryId": "ultimate-mto-telecom",
+  "revision": 3
+ }
+}

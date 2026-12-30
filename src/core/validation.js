@@ -3,6 +3,7 @@
 
 import { checkPortCompatibility, getDefaultPortsForElement, getPortUtilization } from './ports.js';
 import { computePagaLoopAnalysis, computePoeBudgetAnalysis } from './calculators.js';
+import { spliceTarget, connectionMatches } from './splice.js';
 
 const textOf = (v) => (v === undefined || v === null ? '' : String(v).trim());
 const isFiniteNumber = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -90,7 +91,10 @@ export function validateProject(project) {
   }
 
   const placed = new Set(sheets.flatMap((s) => Object.keys(s.elementLayouts || {})));
+  // A splice closure is drawn on its cable, so it has no card, no connection of its own and no zone to belong to.
+  const ridesOnCable = (el) => { const t = spliceTarget(el); return !!t && connections.some((c) => connectionMatches(c, t.link)); };
   for (const el of elements) {
+    if (ridesOnCable(el)) continue;
     if (!connectedElementIds.has(el.id)) add('warning', 'ORPHAN_ELEMENT', `Element ${el.tag} has no connections.`, forElement(el));
     if (!placed.has(el.id)) add('info', 'UNPLACED_ELEMENT', `Element ${el.tag} is not placed on any sheet.`, forElement(el));
   }
@@ -165,6 +169,7 @@ export function validateProject(project) {
 
   // MISSING_WBS_ZONE
   for (const el of elements) {
+    if (ridesOnCable(el)) continue;
     if (!textOf(el.metadata?.wbs) && !zoneAssigned(view, el.id)) add('info', 'MISSING_WBS_ZONE', `Element ${el.tag} has no WBS and is not inside any zone.`, forElement(el));
   }
 

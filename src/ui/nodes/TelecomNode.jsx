@@ -2,6 +2,7 @@ import { memo, useContext, useMemo } from 'react';
 import { Handle, NodeResizer, Position } from '@xyflow/react';
 import { CanvasActionsContext } from './CanvasContext.js';
 import { safeSymbol } from './safeSvg.js';
+import { resolveElementStatus } from '../../core/status.js';
 
 // The 8 loose engineering handles (any-to-any with ConnectionMode.Loose).
 export const LOOSE_HANDLES = [
@@ -31,8 +32,10 @@ function TelecomNode({ id, data, selected }) {
   const color = data.symbol?.color || data.metadata?.color || '#3b82f6';
   const ports = useMemo(() => portLayout(data.ports || []), [data.ports]);
   const quantity = Number(data.quantity ?? 1);
+  const design = useMemo(() => resolveElementStatus({ status: data.status, metadata: data.metadata }), [data.status, data.metadata]);
+  const tint = design && !selected ? { background: design.fill, borderColor: design.stroke } : undefined;
   return (
-    <div className={`telecom-node ${selected ? 'selected' : ''}`}>
+    <div className={`telecom-node ${selected ? 'selected' : ''}`} style={tint} data-status={design?.key}>
       <NodeResizer isVisible={selected} minWidth={130} minHeight={82} onResizeEnd={(_, params) => onResizeEnd(id, 'telecom', params)} />
       {LOOSE_HANDLES.map(([handleId, position, style]) => (
         <Handle key={handleId} id={handleId} type="source" position={position} style={style} className="engineering-handle" />
@@ -51,6 +54,7 @@ function TelecomNode({ id, data, selected }) {
       <div className="node-head">
         <span className="node-system">{data.subsystem || data.deviceType || 'TELECOM'}</span>
         <span className="node-badges">
+          {design && <span className="status-chip" style={{ color: design.ink }} title="Design status">{design.label}</span>}
           {data.mtoLink && <span className="mto-badge" title="Linked to an MTO takeoff">MTO</span>}
           {quantity > 1 && <span className="qty-badge">x{quantity}</span>}
         </span>

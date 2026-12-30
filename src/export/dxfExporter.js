@@ -47,10 +47,15 @@ export const BASE_LAYERS = Object.freeze([
   ['TC_LINK_TEXT', 3],
   ['TC_OPC', 30],
   ['TC_ANNOTATION', 2],
+  ['TC_SPLICE', 2],
+  ['TC_LEGEND', 7],
 ]);
 const ELEMENT_COLORS = [1, 2, 3, 5, 6, 30, 40, 51, 91, 140];
 
 /** Per-element layer: the element's own `E-TC-*` layer when it has one, otherwise `E-TC-<SUBSYSTEM>`. */
+/** Status label layer, coloured by design status: `TC_STATUS_PROPOSED`, ... */
+export const statusLayerName = (design) => sanitizeLayerName(`TC_STATUS_${design.key}`, 'TC_STATUS');
+
 export function elementLayerName(el) {
   const own = sanitizeLayerName(el.layer, '');
   if (own.startsWith('E-TC-')) return own;
@@ -78,10 +83,10 @@ class DxfWriter {
  * @param {object} project  v2 project
  * @param {{ sheetIds?: string[] | null, tileSpacing?: number }} [options]
  */
-export function exportProjectToDxf(project, { sheetIds = null, tileSpacing = 200 } = {}) {
+export function exportProjectToDxf(project, { sheetIds = null, tileSpacing = 200, legend = true } = {}) {
   const gap = Number.isFinite(Number(tileSpacing)) ? Number(tileSpacing) : 200;
   const sheets = selectSheets(project, sheetIds);
-  const scenes = sheets.map((sheet) => buildSheetScene(project, sheet.id));
+  const scenes = sheets.map((sheet) => buildSheetScene(project, sheet.id, undefined, { legend }));
 
   // layers
   const layers = new Map(BASE_LAYERS);
@@ -89,6 +94,10 @@ export function exportProjectToDxf(project, { sheetIds = null, tileSpacing = 200
     for (const el of scene.elements) {
       const name = elementLayerName(el);
       if (!layers.has(name)) layers.set(name, ELEMENT_COLORS[layers.size % ELEMENT_COLORS.length]);
+      if (el.design) {
+        const statusLayer = statusLayerName(el.design);
+        if (!layers.has(statusLayer)) layers.set(statusLayer, el.design.aci);
+      }
     }
   }
 
@@ -151,6 +160,7 @@ export function exportProjectToDxf(project, { sheetIds = null, tileSpacing = 200
     if (!content) return;
     w.g(0, 'TEXT').g(8, layer).r(10, x).r(20, y).g(30, '0.0').r(40, height).g(1, content);
     if (align === 'center') w.g(72, 1).r(11, x).r(21, y).g(31, '0.0');
+    else if (align === 'right') w.g(72, 2).r(11, x).r(21, y).g(31, '0.0');
   };
   const rect = (layer, x, y, rw, rh, ltype) => poly(layer, [[x, y], [x + rw, y], [x + rw, y - rh], [x, y - rh]], true, ltype);
 
@@ -200,9 +210,10 @@ export function exportProjectToDxf(project, { sheetIds = null, tileSpacing = 200
       const layer = e.opc ? 'TC_OPC' : 'TC_LINK';
       poly(layer, e.points.map((p) => [X(p.x), Y(p.y)]), false, e.opc ? 'DASHED' : LTYPE_OF[e.lineStyle]);
       if (!e.opc && (e.tag || e.spec || e.lengthLabel)) {
-        label('TC_LINK_TEXT', X(e.mid.x), Y(e.mid.y) + 4, 9, e.tag, { align: 'center' });
+        const at = e.label ? { x: e.label.cx, y: e.label.cy } : e.mid;
+        label('TC_LINK_TEXT', X(at.x), Y(at.y) + 4, 9, e.tag, { align: 'center' });
         const spec = [e.spec, e.lengthLabel].filter(Boolean).join(' | ');
-        if (spec) label('TC_LINK_TEXT', X(e.mid.x), Y(e.mid.y) - 8, 7, clip(spec, 60), { align: 'center' });
+        if (spec) label('TC_LINK_TEXT', X(at.x), Y(at.y) - 8, 7, clip(spec, 60), { align: 'center' });
       }
     }
 
@@ -210,6 +221,7 @@ export function exportProjectToDxf(project, { sheetIds = null, tileSpacing = 200
       const layer = elementLayerName(el);
       rect(layer, X(el.x), Y(el.y), el.w, el.h);
       label(layer, X(el.x + 8), Y(el.y + 14), 7, el.subsystem);
+      if (el.design) label(statusLayerName(el.design), X(el.x + el.w - 8), Y(el.y + 14), 7, el.design.label, { align: 'right' });
       label(layer, X(el.x + el.w / 2), Y(el.y + 72), 11, el.tag, { align: 'center' });
       if (el.description) label(layer, X(el.x + el.w / 2), Y(el.y + 85), 7, clip(el.description, 60), { align: 'center' });
       // Engineering metadata travels with a POINT at the device centre as HEC_TELECOM extended entity data.
@@ -220,7 +232,26 @@ export function exportProjectToDxf(project, { sheetIds = null, tileSpacing = 200
       if (el.subsystem) w.s(1000, `SUBSYSTEM=${el.subsystem}`);
       if (el.description) w.s(1000, `DESC=${el.description}`);
       if (el.sourceRef) w.s(1000, `SOURCE=${el.sourceRef}`);
+      if (el.design) w.s(1000, `STATUS=${el.design.key}`);
       w.g(1070, 1);
+    }
+
+    for (const sp of scene.splices) {
+      rect('TC_SPLICE', X(sp.x - sp.size / 2), Y(sp.y - sp.size / 2), sp.size, sp.size);
+      label('TC_SPLICE', X(sp.x + sp.size / 2 + 3), Y(sp.y) + 2, 6, sp.tag);
+    }
+
+    if (scene.legend) {
+      const lg = scene.legend;
+      rect('TC_LEGEND', X(lg.x), Y(lg.y), lg.w, lg.h);
+      label('TC_LEGEND', X(lg.x + 8), Y(lg.y + 14), 7, 'LEGEND');
+      lg.rows.forEach((row, i) => {
+        const y = lg.y + 22 + i * 15;
+        const layer = row.kind === 'splice' ? 'TC_SPLICE' : sanitizeLayerName(`TC_STATUS_${row.key}`, 'TC_STATUS');
+        if (!layers.has(layer)) return;
+        rect(layer, X(lg.x + 8), Y(y + 1), 16, 10);
+        label(layer, X(lg.x + 32), Y(y + 10), 7, row.label);
+      });
     }
 
     for (const o of scene.opcs) {

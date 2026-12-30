@@ -8,10 +8,15 @@ import {
   projectSheetToFlow, paperOf, GRID_COLUMNS, GRID_ROWS, NODE_SIZE, OPC_SIZE, resolveSourceRefs,
 } from '../core/projection.js';
 import {
-  buildOrthogonalWaypoints, orthogonalizePolyline, axisOfPosition, polylineMidpoint, computeLineJumpers,
+  buildOrthogonalWaypoints, orthogonalizePolyline, axisOfPosition, polylineMidpoint, polylineLength as polylineLengthOf, computeLineJumpers,
 } from '../core/routing.js';
 import { roundUpWhole } from '../core/calculators.js';
 import { SOURCE_REFERENCES } from '../data/sourceReferences.js';
+import { resolveElementStatus, STATUS_STYLES } from '../core/status.js';
+import {
+  spliceTarget, connectionMatches, elementMatches, pointAlong,
+} from '../core/splice.js';
+import { calloutSize, placeEdgeLabels } from './labelPlacement.js';
 
 /** ISO 216 sheet sizes in millimetres (paper sizes in flow units live in projection.PAPER_SIZES). */
 export const PAPER_MM = Object.freeze({
@@ -27,6 +32,11 @@ export const FRAME = Object.freeze({
 });
 
 export const DEFAULT_FILE_STEM = 'Telecom_Block_Diagram';
+
+/** Splice closure marker: a small square set on the cable, this far in from the device edge. */
+export const SPLICE = Object.freeze({
+  size: 10, inset: 22, pitch: 14, fill: '#facc15', stroke: '#a16207',
+});
 
 // ---------------------------------------------------------------------------
 // Small shared helpers
@@ -155,13 +165,28 @@ function resolveAnchor(node, handleId, otherBox) {
 // ---------------------------------------------------------------------------
 // Scene
 // ---------------------------------------------------------------------------
+const noteBox = (n) => {
+  const lines = textLines(n.text);
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  return { x: n.x, y: n.y, w: longest * n.fontSize * (n.bold ? 0.6 : 0.54), h: lines.length * n.fontSize * 1.25 + 2 };
+};
+
+/** Status legend rows for a sheet, in the fixed vocabulary order. */
+function legendItems(elements, splices) {
+  const used = new Set(elements.map((e) => e.design?.key).filter(Boolean));
+  const rows = Object.keys(STATUS_STYLES).filter((k) => used.has(k)).map((k) => ({ kind: 'status', key: k, ...STATUS_STYLES[k] }));
+  if (splices.length) rows.push({ kind: 'splice', key: 'SPLICE', label: 'SPLICE CLOSURE', fill: SPLICE.fill, stroke: SPLICE.stroke });
+  return rows;
+}
+
 /**
  * Resolve one sheet into plain drawable data.
  * @param {object} project  v2 project
  * @param {string} sheetId
  * @param {Map<string, object>} [catalogMap]  catalogue `byId` (symbol artwork lookup)
+ * @param {{ legend?: boolean }} [options]  legend: list the statuses and closures used on the sheet (default true)
  */
-export function buildSheetScene(project, sheetId, catalogMap) {
+export function buildSheetScene(project, sheetId, catalogMap, { legend: withLegend = true } = {}) {
   const flow = projectSheetToFlow(project, sheetId, catalogMap);
   const { sheet } = flow;
   const meta = project.db.meta || {};
@@ -215,10 +240,13 @@ export function buildSheetScene(project, sheetId, catalogMap) {
         color: textOf(d.symbol?.color || d.metadata?.color),
         symbol: d.symbol || null,
         mto: !!d.mtoLink,
+        design: resolveElementStatus({ status: d.status, metadata: d.metadata }),
         ...box,
       };
       elements.push(element);
-      nodeIndex.set(node.id, { kind: 'element', box, portAnchors: portAnchors(d.ports) });
+      nodeIndex.set(node.id, {
+        kind: 'element', box, portAnchors: portAnchors(d.ports), element: d.elementId || node.id,
+      });
     } else if (node.type === 'opc') {
       const box = {
         x, y, w: fin(node.width, OPC_SIZE.w), h: fin(node.height, OPC_SIZE.h),
@@ -279,6 +307,7 @@ export function buildSheetScene(project, sheetId, catalogMap) {
     const length = conn?.mtoLink ? roundUpWhole(conn.mtoLink.physicalLengthM) : null; // whole metres, rounded up once, here
     return {
       id,
+      connectionId: textOf(data.connectionId),
       source,
       target,
       points,
@@ -291,8 +320,37 @@ export function buildSheetScene(project, sheetId, catalogMap) {
       lineColor: textOf(data.lineColor),
       lineWidth: Math.max(0.5, fin(data.lineWidth, 2.5)),
       mid: polylineMidpoint(points),
+      label: null,
     };
   });
+
+  // ---- splice closures: drawn on the cable they join (not as cards) -------------------------------------------
+  const splices = [];
+  const stacked = new Map();
+  const drawnHere = new Set([...nodeIndex.keys()]);
+  for (const el of project.db.elements) {
+    if (drawnHere.has(el.id)) continue;
+    const target = spliceTarget(el);
+    if (!target) continue;
+    const edge = edges.find((e) => !e.opc && connectionMatches(connById.get(e.connectionId), target.link));
+    if (!edge) continue;
+    const conn = connById.get(edge.connectionId);
+    const fromEl = project.db.elements.find((x) => x.id === conn.fromElementId);
+    const toEl = project.db.elements.find((x) => x.id === conn.toElementId);
+    let end = 'mid';
+    if (target.node) {
+      if (elementMatches(fromEl, target.node)) end = 'from';
+      else if (elementMatches(toEl, target.node)) end = 'to';
+    }
+    const slotKey = `${edge.id}|${end}`;
+    const slot = stacked.get(slotKey) || 0;
+    stacked.set(slotKey, slot + 1);
+    const reach = SPLICE.inset + slot * SPLICE.pitch;
+    const at = end === 'mid' ? pointAlong(edge.points, polylineLengthOf(edge.points) / 2 + slot * SPLICE.pitch) : pointAlong(edge.points, reach, end === 'to');
+    splices.push({
+      id: el.id, tag: textOf(el.tag), edgeId: edge.id, end, x: at.x, y: at.y, size: SPLICE.size,
+    });
+  }
 
   // ---- sheet frame + title block ----------------------------------------------------------------------------
   const showFrame = sheet.titleBlock?.showSheet !== false;
@@ -342,6 +400,44 @@ export function buildSheetScene(project, sheetId, catalogMap) {
     },
   } : null;
 
+  // ---- legend (statuses + closures actually used on this sheet) ---------------------------------------------
+  const rows = withLegend ? legendItems(elements, splices) : [];
+  let legend = null;
+  if (rows.length) {
+    const lw = Math.max(...rows.map((r) => r.label.length)) * 6.4 + 40;
+    const lh = 22 + rows.length * 15;
+    const lx = (frame ? frame.titleBlock.x : paper.w - margin) - 12 - lw;
+    const ly = (frame ? frame.inner.y + frame.inner.h : paper.h - margin) - 8 - lh;
+    legend = {
+      x: lx, y: ly, w: lw, h: lh, rows,
+    };
+  }
+
+  // ---- cable callouts: each on its own cable, clear of the other callouts, cards, notes, closures and frame ----
+  const obstacles = [];
+  for (const el of elements) obstacles.push({ x: el.x, y: el.y, w: el.w, h: el.h, weight: 3 });
+  for (const o of opcs) obstacles.push({ x: o.x, y: o.y, w: o.w, h: o.h, weight: 3 });
+  for (const n of notes) obstacles.push({ ...noteBox(n), weight: 1 });
+  for (const z of zones) {
+    obstacles.push({
+      x: z.x + 9, y: z.y + 6, w: Math.min(z.w - 18, (z.label.length + z.wbsCode.length + 4) * 7.4), h: 16, weight: 1,
+    });
+  }
+  for (const sp of splices) obstacles.push({ x: sp.x - sp.size / 2, y: sp.y - sp.size / 2, w: sp.size, h: sp.size, weight: 1 });
+  if (frame) {
+    const tb = frame.titleBlock;
+    obstacles.push({ x: tb.x, y: tb.y, w: tb.w, h: tb.h, weight: 3 });
+  }
+  if (legend) obstacles.push({ ...legend, weight: 3 });
+  const labelled = edges.filter((e) => !e.opc && (e.tag || e.spec || e.lengthLabel));
+  const items = labelled.map((e) => {
+    const size = calloutSize(clip(e.tag, 40), clip([e.spec, e.lengthLabel].filter(Boolean).join(' | '), 46));
+    return { id: e.id, points: e.points, ...size };
+  });
+  const bounds = frame ? { ...frame.inner } : { x: 0, y: 0, w: paper.w, h: paper.h };
+  const labels = placeEdgeLabels(items, obstacles, bounds);
+  for (const e of labelled) e.label = labels.get(e.id) || null;
+
   return {
     sheet,
     sheetIndex,
@@ -355,6 +451,8 @@ export function buildSheetScene(project, sheetId, catalogMap) {
     zones,
     elements,
     edges,
+    splices,
+    legend,
     opcs,
     notes,
   };

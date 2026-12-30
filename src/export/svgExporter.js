@@ -7,8 +7,9 @@
 import { sanitizeSvgMarkup, SVG_NS } from '../core/svgSanitizer.js';
 import { polylineToSvgPathWithJumpers } from '../core/routing.js';
 import {
-  buildSheetScene, selectSheets, sheetFileStem, clip, textLines, safeColor, inkColor, parseColor,
+  buildSheetScene, selectSheets, sheetFileStem, clip, textLines, safeColor, inkColor, parseColor, SPLICE,
 } from './sheetScene.js';
+import { calloutSize } from './labelPlacement.js';
 
 const FONT = 'Helvetica, Arial, sans-serif';
 const DASH = { dashed: '8 5', dotted: '2 5', dashdot: '12 4 2 4' };
@@ -190,29 +191,40 @@ function renderEdgeCallout(e, t) {
   const spec = [e.spec, e.lengthLabel].filter(Boolean).join(' | ');
   const tag = clip(e.tag, 40);
   const specText = clip(spec, 46);
-  const w = Math.max(tag.length * 6.6, specText.length * 5.2) + 10;
-  const h = (tag ? 13 : 0) + (specText ? 11 : 0) + 4;
-  const x = e.mid.x - w / 2;
-  const y = e.mid.y - h / 2;
-  const out = ['<g class="edge-callout">'];
+  const box = e.label || (() => {
+    const size = calloutSize(tag, specText);
+    return { ...size, cx: e.mid.x, cy: e.mid.y };
+  })();
+  const w = box.w;
+  const h = box.h;
+  const x = box.cx - w / 2;
+  const y = box.cy - h / 2;
+  const out = [`<g class="edge-callout"${e.label?.moved ? ' data-moved="1"' : ''}>`];
   out.push(`<rect${attrs({
     x, y, width: w, height: h, rx: 3, fill: '#ffffff', 'fill-opacity': 0.92, stroke: t.mono ? '#000000' : '#94a3b8', 'stroke-width': 0.6,
   })}/>`);
   let cy = y + 2;
-  if (tag) { cy += 10; out.push(text(e.mid.x, cy, tag, { size: 11, bold: true, fill: t.text, anchor: 'middle' })); cy += 1; }
-  if (specText) { cy += 10; out.push(text(e.mid.x, cy, specText, { size: 9, fill: t.muted, anchor: 'middle' })); }
+  if (tag) { cy += 10; out.push(text(box.cx, cy, tag, { size: 11, bold: true, fill: t.text, anchor: 'middle' })); cy += 1; }
+  if (specText) { cy += 10; out.push(text(box.cx, cy, specText, { size: 9, fill: t.muted, anchor: 'middle' })); }
   out.push('</g>');
   return out.join('');
 }
 
 function renderElement(el, t) {
   const color = t.mono ? '#000000' : safeColor(el.color, t.box);
-  const out = [`<g class="element" id="${xmlEscape(`el-${el.id}`)}">`];
+  const design = el.design || null;
+  const tinted = !t.mono && design;
+  const out = [`<g class="element" id="${xmlEscape(`el-${el.id}`)}"${design ? ` data-status="${xmlEscape(design.key)}"` : ''}>`];
   out.push(`<rect${attrs({
-    x: el.x, y: el.y, width: el.w, height: el.h, rx: 7, fill: '#ffffff', stroke: color, 'stroke-width': 2,
+    x: el.x, y: el.y, width: el.w, height: el.h, rx: 7, fill: tinted ? design.fill : '#ffffff', stroke: tinted ? design.stroke : color, 'stroke-width': 2,
   })}/>`);
-  out.push(text(el.x + 8, el.y + 14, clip(el.subsystem, Math.max(6, Math.floor((el.w - 50) / 5))), { size: 8, fill: t.muted, spacing: 0.4 }));
-  if (el.quantity > 1) out.push(text(el.x + el.w - 8, el.y + 14, `x${Math.ceil(el.quantity - 1e-9)}`, { size: 9, bold: true, fill: t.text, anchor: 'end' }));
+  const statusText = design ? design.label : '';
+  const subsystemRoom = el.w - 24 - (statusText ? statusText.length * 5.4 + 8 : 26);
+  out.push(text(el.x + 8, el.y + 14, clip(el.subsystem, Math.max(6, Math.floor(subsystemRoom / 5))), { size: 8, fill: t.muted, spacing: 0.4 }));
+  if (statusText) out.push(text(el.x + el.w - 8, el.y + 14, statusText, { size: 8, bold: true, fill: t.mono ? t.text : design.ink, anchor: 'end' }));
+  if (el.quantity > 1) {
+    out.push(text(el.x + el.w - 8, statusText ? el.y + 30 : el.y + 14, `x${Math.ceil(el.quantity - 1e-9)}`, { size: 9, bold: true, fill: t.text, anchor: 'end' }));
+  }
   const art = sanitizeSymbolArtwork(el.symbol);
   const sx = el.x + (el.w - 54) / 2;
   const sy = el.y + 19;
@@ -228,6 +240,33 @@ function renderElement(el, t) {
   const tagSize = 11;
   out.push(text(el.x + el.w / 2, el.y + 72, clip(el.tag, Math.max(6, Math.floor(el.w / 6.4))), { size: tagSize, bold: true, fill: t.text, anchor: 'middle' }));
   if (el.description) out.push(text(el.x + el.w / 2, el.y + 85, clip(el.description, Math.max(6, Math.floor(el.w / 4.6))), { size: 8, fill: t.muted, anchor: 'middle' }));
+  out.push('</g>');
+  return out.join('');
+}
+
+/** Splice closures: small squares set on their cable. */
+function renderSplice(sp, t) {
+  const half = sp.size / 2;
+  return `<g class="splice-closure" id="${xmlEscape(`sc-${sp.id}`)}"><title>${xmlEscape(sp.tag)}</title><rect${attrs({
+    x: sp.x - half, y: sp.y - half, width: sp.size, height: sp.size, fill: t.mono ? '#ffffff' : SPLICE.fill, stroke: t.mono ? '#000000' : SPLICE.stroke, 'stroke-width': 1.5,
+  })}/></g>`;
+}
+
+function renderLegend(legend, t) {
+  if (!legend) return '';
+  const out = ['<g id="legend">'];
+  out.push(`<rect${attrs({
+    x: legend.x, y: legend.y, width: legend.w, height: legend.h, rx: 4, fill: '#ffffff', stroke: t.frame, 'stroke-width': 1,
+  })}/>`);
+  out.push(text(legend.x + 8, legend.y + 14, 'LEGEND', { size: 9, bold: true, fill: t.muted, spacing: 0.6 }));
+  legend.rows.forEach((row, i) => {
+    const y = legend.y + 22 + i * 15;
+    const mono = t.mono;
+    out.push(`<rect${attrs({
+      x: legend.x + 8, y: y + 1, width: 16, height: 10, rx: row.kind === 'splice' ? 0 : 3, fill: mono ? '#ffffff' : row.fill, stroke: mono ? '#000000' : row.stroke, 'stroke-width': 1.5,
+    })}/>`);
+    out.push(text(legend.x + 32, y + 10, row.label, { size: 9, fill: t.text }));
+  });
   out.push('</g>');
   return out.join('');
 }
@@ -260,10 +299,10 @@ function renderNote(n, t) {
  * @param {object} project  v2 project
  * @param {string} sheetId
  * @param {Map<string, object>} [catalogMap]  catalogue `byId`
- * @param {{ monochrome?: boolean }} [options]  monochrome: CAD black-on-white print theme; otherwise a colour schematic
+ * @param {{ monochrome?: boolean, legend?: boolean }} [options]  monochrome: CAD black-on-white print theme; otherwise a colour schematic. legend: status / closure key on the sheet (default true)
  */
-export function exportSheetToSvg(project, sheetId, catalogMap, { monochrome = false } = {}) {
-  const scene = buildSheetScene(project, sheetId, catalogMap);
+export function exportSheetToSvg(project, sheetId, catalogMap, { monochrome = false, legend = true } = {}) {
+  const scene = buildSheetScene(project, sheetId, catalogMap, { legend });
   const t = themeFor(monochrome);
   const { paper, mm } = scene;
   const title = `${scene.meta.documentNo || ''} ${scene.sheet.sheetNo || ''} ${scene.sheet.title || ''}`.trim();
@@ -273,9 +312,11 @@ export function exportSheetToSvg(project, sheetId, catalogMap, { monochrome = fa
     `<g id="zones">${scene.zones.map((z) => renderZone(z, t)).join('')}</g>`,
     `<g id="cables">${scene.edges.map((e) => renderEdge(e, t)).join('')}</g>`,
     `<g id="devices">${scene.elements.map((el) => renderElement(el, t)).join('')}</g>`,
+    `<g id="splice-closures">${scene.splices.map((sp) => renderSplice(sp, t)).join('')}</g>`,
     `<g id="off-page-connectors">${scene.opcs.map((o) => renderOpc(o, t)).join('')}</g>`,
     `<g id="cable-callouts">${scene.edges.map((e) => renderEdgeCallout(e, t)).join('')}</g>`,
     `<g id="notes">${scene.notes.map((n) => renderNote(n, t)).join('')}</g>`,
+    renderLegend(scene.legend, t),
   ].join('\n');
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -296,7 +337,7 @@ export function exportAllSheetsToSvg(project, catalogMap, options = {}) {
     sheetId: sheet.id,
     sheetNo: sheet.sheetNo,
     filename: `${sheetFileStem(project, sheet)}.svg`,
-    svg: exportSheetToSvg(project, sheet.id, catalogMap, { monochrome: options.monochrome === true }),
+    svg: exportSheetToSvg(project, sheet.id, catalogMap, { monochrome: options.monochrome === true, legend: options.legend !== false }),
   }));
 }
 

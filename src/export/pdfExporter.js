@@ -9,9 +9,10 @@
 // inject PDF operators.
 
 import {
-  buildSheetScene, selectSheets, clip, textLines, parseColor, safeColor, inkColor,
+  buildSheetScene, selectSheets, clip, textLines, parseColor, safeColor, inkColor, SPLICE,
 } from './sheetScene.js';
 import { polylineToSvgPathWithJumpers } from '../core/routing.js';
+import { calloutSize } from './labelPlacement.js';
 import { buildEquipmentRows, buildCableRows, CABLE_COLUMN } from './csvExporter.js';
 
 export const PDF_SCHEDULE_ROWS_PER_PAGE = 28;
@@ -238,12 +239,21 @@ function drawSheet(page, scene, mono) {
 
   for (const el of scene.elements) {
     const color = mono ? '#000000' : safeColor(el.color, '#3b82f6');
-    page.rect(el.x, el.y, el.w, el.h, { stroke: color, fill: '#ffffff', lw: 2 });
-    page.text(el.x + 8, el.y + 14, fitText(el.subsystem, el.w - 50, 8, false), { size: 8, color: muted });
-    if (el.quantity > 1) page.text(el.x + el.w - 8, el.y + 14, `x${Math.ceil(el.quantity - 1e-9)}`, { size: 9, bold: true, color: textInk, anchor: 'end' });
+    const design = el.design || null;
+    const tinted = !mono && design;
+    page.rect(el.x, el.y, el.w, el.h, { stroke: tinted ? design.stroke : color, fill: tinted ? design.fill : '#ffffff', lw: 2 });
+    const statusText = design ? design.label : '';
+    const statusW = statusText ? textWidth(statusText, 8, true) + 8 : 0;
+    page.text(el.x + 8, el.y + 14, fitText(el.subsystem, el.w - 24 - Math.max(26, statusW), 8, false), { size: 8, color: muted });
+    if (statusText) page.text(el.x + el.w - 8, el.y + 14, statusText, { size: 8, bold: true, color: mono ? textInk : design.ink, anchor: 'end' });
+    if (el.quantity > 1) page.text(el.x + el.w - 8, statusText ? el.y + 30 : el.y + 14, `x${Math.ceil(el.quantity - 1e-9)}`, { size: 9, bold: true, color: textInk, anchor: 'end' });
     page.rect(el.x + el.w / 2 - 19, el.y + 25, 38, 28, { stroke: color, lw: 2 });
     page.text(el.x + el.w / 2, el.y + 72, fitText(el.tag, el.w - 12, 11, true), { size: 11, bold: true, color: textInk, anchor: 'middle' });
     if (el.description) page.text(el.x + el.w / 2, el.y + 85, fitText(el.description, el.w - 12, 8, false), { size: 8, color: muted, anchor: 'middle' });
+  }
+
+  for (const sp of scene.splices) {
+    page.rect(sp.x - sp.size / 2, sp.y - sp.size / 2, sp.size, sp.size, { stroke: mono ? '#000000' : SPLICE.stroke, fill: mono ? '#ffffff' : SPLICE.fill, lw: 1.5 });
   }
 
   for (const o of scene.opcs) {
@@ -259,12 +269,24 @@ function drawSheet(page, scene, mono) {
     if (e.opc || !(e.tag || e.spec || e.lengthLabel)) continue;
     const tag = clip(e.tag, 40);
     const spec = clip([e.spec, e.lengthLabel].filter(Boolean).join(' | '), 46);
-    const w = Math.max(textWidth(tag, 11, true), textWidth(spec, 9, false)) + 10;
-    const h = (tag ? 13 : 0) + (spec ? 11 : 0) + 4;
-    page.rect(e.mid.x - w / 2, e.mid.y - h / 2, w, h, { stroke: mono ? '#000000' : '#94a3b8', fill: '#ffffff', lw: 0.6 });
-    let cy = e.mid.y - h / 2 + 2;
-    if (tag) { cy += 10; page.text(e.mid.x, cy, tag, { size: 11, bold: true, color: textInk, anchor: 'middle' }); cy += 1; }
-    if (spec) { cy += 10; page.text(e.mid.x, cy, spec, { size: 9, color: muted, anchor: 'middle' }); }
+    const box = e.label || { ...calloutSize(tag, spec), cx: e.mid.x, cy: e.mid.y };
+    const w = box.w;
+    const h = box.h;
+    page.rect(box.cx - w / 2, box.cy - h / 2, w, h, { stroke: mono ? '#000000' : '#94a3b8', fill: '#ffffff', lw: 0.6 });
+    let cy = box.cy - h / 2 + 2;
+    if (tag) { cy += 10; page.text(box.cx, cy, tag, { size: 11, bold: true, color: textInk, anchor: 'middle' }); cy += 1; }
+    if (spec) { cy += 10; page.text(box.cx, cy, spec, { size: 9, color: muted, anchor: 'middle' }); }
+  }
+
+  if (scene.legend) {
+    const lg = scene.legend;
+    page.rect(lg.x, lg.y, lg.w, lg.h, { stroke: ink, fill: '#ffffff', lw: 1 });
+    page.text(lg.x + 8, lg.y + 14, 'LEGEND', { size: 9, bold: true, color: muted });
+    lg.rows.forEach((row, i) => {
+      const y = lg.y + 22 + i * 15;
+      page.rect(lg.x + 8, y + 1, 16, 10, { stroke: mono ? '#000000' : row.stroke, fill: mono ? '#ffffff' : row.fill, lw: 1.5 });
+      page.text(lg.x + 32, y + 10, row.label, { size: 9, color: textInk });
+    });
   }
 
   for (const n of scene.notes) {
@@ -341,13 +363,15 @@ const latin1Bytes = (s) => {
  * Render selected sheets (and optionally the Equipment Register / Cable Schedule) as one PDF 1.4 document.
  * @param {object} project  v2 project
  * @param {Map<string, object>} [catalogMap]  catalogue `byId` (kept for API symmetry with the SVG exporter)
- * @param {{ sheetIds?: string[] | null, monochrome?: boolean, includeSchedules?: boolean }} [options]
+ * @param {{ sheetIds?: string[] | null, monochrome?: boolean, includeSchedules?: boolean, legend?: boolean }} [options]
  * @returns {Uint8Array}
  */
-export function exportProjectToPdf(project, catalogMap, { sheetIds = null, monochrome = true, includeSchedules = true } = {}) {
+export function exportProjectToPdf(project, catalogMap, {
+  sheetIds = null, monochrome = true, includeSchedules = true, legend = true,
+} = {}) {
   const pages = [];
   for (const sheet of selectSheets(project, sheetIds)) {
-    const scene = buildSheetScene(project, sheet.id, catalogMap);
+    const scene = buildSheetScene(project, sheet.id, catalogMap, { legend });
     const pw = scene.mm.w * PT_PER_MM;
     const ph = scene.mm.h * PT_PER_MM;
     const page = new Page(pw, ph, pw / scene.paper.w);

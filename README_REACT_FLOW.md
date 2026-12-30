@@ -34,6 +34,14 @@ Run `npm test && npm run build && npm run build:offline` before declaring a chan
 - **Compare & Reconcile** the current diagram with an MTO file and apply per-item decisions.
 - **D-024 / D-025 Cable Schedule CSV** with the headers `Cable No.`, `From`, `To`, `Cable Type`, `OD (mm)`, `Route`, `Qty`.
 - **Logical Seed JSON** for round-tripping back to MTO: no coordinates and no lengths are fabricated.
+- **Keep the drawn positions** (tick the box in Compare & Reconcile, or call `buildProjectFromMto(parsed, { placement: 'mto' })`): one MTO page becomes one sheet and every block, bend, note and closure stays where it was drawn (MTO pixels x `flowPerPixel`, default 0.5). The sheet grows to A0 or shrinks the scale when the page is too big, and says so in the warnings. The default `placement: 'auto'` is unchanged.
+- **Ultimate MTO Placed JSON** (Export dialog, JSON): writes a placed master the MTO app can open: card centres as point takeoffs on their page, cables as paths along the drawn route, splice closures on their cable, block outlines as `wbsZones`, and the labels as text annotations. Pick the previous master as the base file to keep its drawing source, calibration, estimator snapshots, history, materials and symbols. Cables that join two sheets cannot sit on one MTO page, so they are listed in the warnings and left out. Lengths are never invented (`physicalValue: null`); without a base file the result is uncalibrated.
+
+### Sheet readability (all exporters and the canvas)
+- **Status colours:** `metadata.designStatus`, `element.status`, or the middle part of `metaLine` ("WBS 1900 | PROPOSED | note") tints the card and adds a status line. The Export dialog draws a legend for the statuses present (tick **Status legend**).
+- **Splice closures:** an element with `metadata.spliceOnLink` (and `atNode`), or the description "Splice closure on X at Y", is drawn as a small yellow square on its cable near the device end, not as a card. Validation no longer flags such closures as orphan or unplaced.
+- **Link labels:** the cable tag is placed by a deterministic search along its own run and scored against other labels, cards, notes, closures, the title block and the legend. Dense bundles stack above and below the line.
+
 - Contract invariants: point tags live in `metadata.tagName`; `projectZones` are plain strings; `wbsZones` are polygons; `routeAllowanceLength` is kept apart from `routeVerticalLength`; paths link endpoints with `linkedFromId` / `linkedToId`. Calibration is `{ pixelsPerUnit, unit }`, and `pixelsPerUnit: 0` (unit `px`) means **uncalibrated**: physical lengths are `null` and pixel counts are never reported as real-world lengths.
 
 ### Engineering grids, calculators and consistency checking
@@ -49,7 +57,7 @@ Run `npm test && npm run build && npm run build:offline` before declaring a chan
 | **Vector PDF 1.4** | All sheets plus schedules, no embedded fonts, no CDNs |
 | **Layered AutoCAD DXF** (`AC1009`) | R12 layers by subsystem/category, tiled model space |
 | **Hardened CSV** | Equipment, cable, OPC, BOQ and D-024 registers; formula-injection neutralised, RFC 4180 quoting |
-| JSON | Hybrid v2 project (lossless), MTO logical seed, legacy V19 |
+| JSON | Hybrid v2 project (lossless), MTO logical seed, Ultimate MTO placed master, legacy V19 |
 
 ### Offline bundle
 `npm run build:offline` inlines the Vite CSS and JS (base64-encoded so the HTML parser never sees script text) into `Telecom_Block_Diagram_Maker_ReactFlow_Offline.html` and sets the title to `HEC Telecom Block Diagram Studio - Offline`. Before writing the file the script enforces and reports:

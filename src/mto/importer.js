@@ -91,12 +91,16 @@ function readWbsZones(raw, warn) {
     let id = text(src.id) || `wbs-${i + 1}`;
     if (used.has(id)) { warn(`wbsZones: duplicate id "${id}" renamed.`); id = `${id}-${i + 1}`; }
     used.add(id);
+    const page = finiteOrNull(src.page);
+    const nodeId = firstText(src.metadata?.nodeId);
     out.push({
       id,
       name: firstText(src.name, src.label, id),
       wbsCode: firstText(src.wbsCode, src.code),
       cwaArea: firstText(src.cwaArea, src.cwa),
       points: pts,
+      ...(page !== null ? { page } : {}),
+      ...(nodeId ? { nodeId } : {}),
     });
   });
   return out;
@@ -152,6 +156,64 @@ function readRouteSegments(raw, warn) {
   return out;
 }
 
+/** First point of a takeoff: flat `x` / `y` when present, otherwise `points[0]` (the format the MTO app writes). */
+function firstPoint(t) {
+  const x = finiteOrNull(t.x);
+  const y = finiteOrNull(t.y);
+  if (x !== null && y !== null) return { x, y };
+  const p = Array.isArray(t.points) ? t.points[0] : null;
+  const px = finiteOrNull(p?.x);
+  const py = finiteOrNull(p?.y);
+  return px !== null && py !== null ? { x: px, y: py } : null;
+}
+
+/** Drawn polyline of a path takeoff, or null when it has fewer than two finite points. */
+function readPathPoints(t) {
+  if (!Array.isArray(t.points)) return null;
+  const pts = [];
+  for (const p of t.points) {
+    const x = finiteOrNull(p?.x);
+    const y = finiteOrNull(p?.y);
+    if (x === null || y === null) return null;
+    pts.push({ x, y });
+  }
+  return pts.length >= 2 ? pts : null;
+}
+
+/** Design status / kind of each block in a logical block diagram, keyed `<system>|<node id>`. */
+function readLogicalNodes(raw) {
+  const out = new Map();
+  const systems = isObj(raw?.logicalBlockDiagrams?.systems) ? raw.logicalBlockDiagrams.systems : {};
+  for (const [system, def] of Object.entries(systems)) {
+    for (const node of Array.isArray(def?.nodes) ? def.nodes : []) {
+      const id = text(node?.id);
+      if (id) out.set(`${system}|${id}`, { status: text(node.status), kind: text(node.kind), label: text(node.label) });
+    }
+  }
+  return out;
+}
+
+function readAnnotations(raw, warn) {
+  const out = [];
+  (Array.isArray(raw) ? raw : []).forEach((a, i) => {
+    if (!isObj(a) || text(a.type).toLowerCase() !== 'text') return;
+    const label = typeof a.text === 'string' ? a.text : '';
+    const p = firstPoint(a);
+    if (!label.trim() || !p) { if (label.trim()) warn(`annotations[${i}] has no finite position and was ignored.`); return; }
+    const scale = finiteOrNull(a.labelScale);
+    out.push({
+      id: firstText(a.id) || `annotation-${i + 1}`,
+      page: finiteOrNull(a.page) ?? 1,
+      x: p.x,
+      y: p.y,
+      text: label,
+      color: text(a.color),
+      labelScale: scale !== null && scale > 0 ? scale : null,
+    });
+  });
+  return out;
+}
+
 /**
  * Parse an Ultimate MTO project export.
  * @param {string|object} rawJsonOrObj  JSON text (size-capped at MAX_MTO_BYTES) or an already-parsed object
@@ -186,6 +248,8 @@ export function parseMtoProject(rawJsonOrObj, { sourceFileName = '', sourceDrawi
   const libraryRef = readLibraryRef(raw.libraryRef, warn);
   const tagConvention = isObj(raw.tagConvention) ? structuredClone(raw.tagConvention) : null;
   const sha = text(sourceDrawingSha256);
+  const logicalNodes = readLogicalNodes(raw);
+  const annotations = readAnnotations(raw.annotations, warn);
 
   const link = (sourceId, extra) => ({
     sourceDrawingSha256: sha,
@@ -220,8 +284,9 @@ export function parseMtoProject(rawJsonOrObj, { sourceFileName = '', sourceDrawi
       const elevationM = parseElevationLabel(elevationRaw);
       const elevationLabel = typeof elevationRaw === 'number' ? '' : text(elevationRaw);
       if (!isBlank(elevationRaw) && elevationM === null) warn(`Point "${id}": cableEntryElevation "${elevationLabel}" is not numeric; elevationM left null.`);
-      const x = finiteOrNull(t.x);
-      const y = finiteOrNull(t.y);
+      const at = firstPoint(t);
+      const x = at ? at.x : null;
+      const y = at ? at.y : null;
       const explicitZone = firstText(md.zone, t.zone);
       let zone = explicitZone;
       let wbsId = '';
@@ -230,6 +295,7 @@ export function parseMtoProject(rawJsonOrObj, { sourceFileName = '', sourceDrawi
         if (wbs) { wbsId = wbs.id; if (!zone) zone = wbs.name; }
       }
       const quantity = finiteOrNull(t.quantity ?? md.quantity);
+      const logical = logicalNodes.get(`${text(md.system)}|${tag}`) || null;
       elements.push({
         sourceId: id,
         id,
@@ -244,6 +310,16 @@ export function parseMtoProject(rawJsonOrObj, { sourceFileName = '', sourceDrawi
         elevationM,
         elevationLabel,
         mtoLink: link(id, { elevationLabel }),
+        // Drawn placement and diagram facts. Only read by the placed importer and the placed exporter.
+        placement: at ? { page: finiteOrNull(t.page) ?? 1, x: at.x, y: at.y } : null,
+        designStatus: logical?.status || '',
+        nodeKind: firstText(md.nodeKind, logical?.kind),
+        system: text(md.system),
+        wbs: text(md.wbs),
+        cwa: text(md.cwa),
+        spliceOnLink: text(md.spliceOnLink),
+        atNode: text(md.atNode),
+        mtoMetadata: structuredClone(md),
       });
     } else if (type === 'path') {
       rawPaths.push({ id, t, md });
@@ -296,6 +372,13 @@ export function parseMtoProject(rawJsonOrObj, { sourceFileName = '', sourceDrawi
       subcircuitId: firstText(t.subcircuitId, md.subcircuitId),
       loopReturn: t.loopReturn === true || md.loopReturn === true,
       manualRoute: t.manualRoute === true || md.manualRoute === true,
+      page: finiteOrNull(t.page) ?? 1,
+      drawnPoints: readPathPoints(t),
+      linkTag: text(md.tagName),
+      cableTag: text(md.cableTag),
+      medium: text(md.cableType),
+      service: text(md.linkMedium),
+      mtoMetadata: structuredClone(md),
       mtoLink: link(id, {
         physicalLengthM, routeAllowanceM, containmentTags: [...containmentTags], odMm,
       }),
@@ -324,6 +407,8 @@ export function parseMtoProject(rawJsonOrObj, { sourceFileName = '', sourceDrawi
     tagConvention,
     projectZones,
     wbsZones,
+    annotations,
+    canvas: isObj(raw.canvasState) ? { width: finiteOrNull(raw.canvasState.width), height: finiteOrNull(raw.canvasState.height) } : null,
     materials,
     routeSegments,
     elements,

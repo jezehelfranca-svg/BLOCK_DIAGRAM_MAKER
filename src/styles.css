@@ -224,3 +224,5 @@
 .inspector-details>summary{cursor:pointer;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#60a5fa;padding:6px 0}
 .inspector-details[open]>summary{margin-bottom:6px}
 .readonly-field strong{display:block;background:#0a1322;border:1px solid #1d2b40;border-radius:5px;padding:5px 7px;font-size:11px;color:#e7eefb;font-variant-numeric:tabular-nums;word-break:break-word}
+
+.status-chip{font-size:8px;font-weight:800;letter-spacing:.03em;white-space:nowrap}.cad-monochrome .telecom-node{background:#fff!important;border-color:#000!important}.cad-monochrome .status-chip{color:#000!important}
