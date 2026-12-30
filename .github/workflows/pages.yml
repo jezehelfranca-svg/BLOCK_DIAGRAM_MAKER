@@ -2,6 +2,8 @@ name: Deploy React Flow app to GitHub Pages
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -21,8 +23,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - run: npm test
       - run: npm run build
       - run: cp Telecom_Block_Diagram_Maker_CAD_Editing_V19.html dist/
+      - run: cp Telecom_Block_Diagram_Maker_ReactFlow_Offline.html dist/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
