@@ -6,7 +6,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const legacyPath = resolve(root, 'Telecom_Block_Diagram_Maker_CAD_Editing_V19.html');
 const outputPath = resolve(root, 'src/generated/presetSymbols.json');
-const html = readFileSync(legacyPath, 'utf8');
+const html = readFileSync(legacyPath, 'utf8').replace(/\r\n?/g, '\n');
 const startMarker = 'const PRESET_SYMBOLS=';
 const endMarker = ';\nconst KEY=';
 const start = html.indexOf(startMarker);

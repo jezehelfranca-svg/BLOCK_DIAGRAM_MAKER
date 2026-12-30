@@ -1,21 +1,52 @@
+import {
+  SCHEMA_VERSION, SCHEMA_V1, migrateToV2, projectToReactFlow, exportToLegacyV19, createEmptyProject,
+} from './core/schema.js';
+
+// Hybrid v2 core API, surfaced here so UI code has a single import site.
+export {
+  SCHEMA_VERSION, migrateToV2, projectToReactFlow, exportToLegacyV19, createEmptyProject,
+};
+
+/** React Flow state -> canonical hybrid v2 project (`{ project, warnings }`). */
+export function toHybridProject(nodes, edges, meta) {
+  return migrateToV2(snapshotForStorage(nodes, edges, meta));
+}
+
 const cleanData = (data = {}) => {
   const { symbol, ...rest } = data;
   return rest;
 };
 
+const normalizeFlowEdges = (edges = []) => edges.map((edge) => {
+  const lineColor = edge.data?.lineColor || edge.style?.stroke || '#2563eb';
+  const lineWidth = Number(edge.data?.lineWidth || edge.style?.strokeWidth || 2.5);
+  return { ...edge, type: 'editable', style: { ...edge.style, stroke: lineColor, strokeWidth: lineWidth }, markerEnd: edge.markerEnd ? { ...edge.markerEnd, color: edge.markerEnd.color || lineColor } : edge.markerEnd, data: { ...(edge.data || {}), lineColor, lineWidth, lineStyle: edge.data?.lineStyle || 'solid', vertices: Array.isArray(edge.data?.vertices) ? edge.data.vertices : [] } };
+});
+
+const projectMeta = (raw, meta = {}) => {
+  if (Array.isArray(meta.customMaterials)) return meta;
+  const customMaterials = (raw.customSymbols || []).map((symbol) => ({ id: symbol.id, name: symbol.name || 'Custom Material', viewBox: symbol.viewBox || '0 0 100 100', svg: symbol.svg || '', metadata: { name: symbol.name || 'Custom Material', materialId: symbol.id, description: symbol.name || 'Custom Material', subsystem: 'CUSTOM', category: 'Custom', unit: 'pcs', layer: 'E-TC-CUSTOM', color: '#3b82f6' } }));
+  return { ...meta, customMaterials };
+};
+
 export function snapshotForStorage(nodes, edges, meta) {
   return {
-    schemaVersion: 'block-diagram-react-flow-v1',
+    schemaVersion: SCHEMA_V1,
     meta,
     nodes: nodes.map((n) => ({ ...n, data: cleanData(n.data) })),
-    edges: edges.map((e) => ({ ...e })),
+    edges: edges.map((e) => {
+      const { selected, ...rest } = e;
+      const { routeEditActive, ...data } = e.data || {};
+      return { ...rest, data };
+    }),
   };
 }
 
 export function exportLegacyCompatibleProject(nodes, edges, meta) {
   const devices = nodes.filter((n) => n.type === 'telecom').map((n) => ({
     id: n.id,
-    presetId: n.data.presetId || undefined,
+    presetId: n.data.presetId?.startsWith('CUSTOM-') ? undefined : n.data.presetId || undefined,
+    symbolId: n.data.presetId?.startsWith('CUSTOM-') ? n.data.presetId : undefined,
     type: n.data.deviceType || 'Preset Symbol',
     tag: n.data.tag || n.id,
     x: n.position.x,
@@ -34,15 +65,15 @@ export function exportLegacyCompatibleProject(nodes, edges, meta) {
     y: n.position.y,
     w: n.width || n.style?.width || 500,
     h: n.height || n.style?.height || 300,
-    lineStyle: 'dashed',
-    lineWidth: 2,
-    lineColor: '#0369a1',
-    fillColor: '#ecfeff10',
+    lineStyle: n.data.lineStyle || 'dashed',
+    lineWidth: n.data.lineWidth || 2,
+    lineColor: n.data.lineColor || '#0369a1',
+    fillColor: n.data.fillColor || '#ecfeff10',
     radius: 4,
   }));
   const notes = nodes.filter((n) => n.type === 'note').map((n) => ({
     id: n.id,
-    kind: 'Text',
+    kind: n.data.kind === 'loop' ? 'Loop' : n.data.kind === 'quantity' ? 'Quantity' : 'Text',
     text: n.data.text || '',
     x: n.position.x,
     y: n.position.y,
@@ -56,9 +87,9 @@ export function exportLegacyCompatibleProject(nodes, edges, meta) {
     to: e.target,
     label: e.label || e.data?.label || e.id,
     vertices: e.data?.vertices || [],
-    lineColor: e.style?.stroke || '#2563eb',
+    lineColor: e.data?.lineColor || e.style?.stroke || '#2563eb',
     lineStyle: e.data?.lineStyle || 'solid',
-    lineWidth: e.style?.strokeWidth || 2.5,
+    lineWidth: e.data?.lineWidth || e.style?.strokeWidth || 2.5,
     medium: e.data?.medium || '',
     service: e.data?.service || '',
     status: e.data?.status || 'Connected',
@@ -72,21 +103,25 @@ export function exportLegacyCompatibleProject(nodes, edges, meta) {
     links,
     notes,
     zones,
-    customSymbols: [],
+    customSymbols: (meta.customMaterials || []).map((material) => ({ id: material.id, name: material.name, svg: material.svg })),
     grid: true,
     snap: true,
     reactFlow: snapshotForStorage(nodes, edges, meta),
   };
 }
 
-function legacyNodeToFlow(n) {
+function legacyNodeToFlow(n, customMaterials = []) {
+  const symbolId = n.presetId || n.symbolId || null;
+  const symbol = customMaterials.find((item) => item.id === symbolId);
   return {
     id: n.id,
     type: 'telecom',
     position: { x: Number(n.x || 0), y: Number(n.y || 0) },
     data: {
       tag: n.tag || n.id,
-      presetId: n.presetId || null,
+      presetId: symbolId,
+      symbolSvg: symbol?.svg,
+      symbolViewBox: symbol?.viewBox,
       deviceType: n.type || 'Preset Symbol',
       quantity: Number(n.quantity || 1),
       scale: Number(n.scale || 1),
@@ -99,20 +134,26 @@ function legacyNodeToFlow(n) {
 }
 
 export function normalizeProject(raw) {
-  if (raw?.reactFlow?.nodes && raw?.reactFlow?.edges) {
-    return { meta: raw.reactFlow.meta || raw.meta || {}, nodes: raw.reactFlow.nodes, edges: raw.reactFlow.edges };
+  if (raw?.schemaVersion === SCHEMA_VERSION) {
+    const { meta, nodes, edges } = projectToReactFlow(migrateToV2(raw).project);
+    return { meta: projectMeta(raw, meta), nodes, edges: normalizeFlowEdges(edges) };
   }
-  if (raw?.schemaVersion === 'block-diagram-react-flow-v1' && Array.isArray(raw.nodes) && Array.isArray(raw.edges)) {
-    return { meta: raw.meta || {}, nodes: raw.nodes, edges: raw.edges };
+  if (raw?.reactFlow?.nodes && raw?.reactFlow?.edges) {
+    const meta = projectMeta(raw, raw.reactFlow.meta || raw.meta || {});
+    return { meta, nodes: raw.reactFlow.nodes, edges: normalizeFlowEdges(raw.reactFlow.edges) };
+  }
+  if (raw?.schemaVersion === SCHEMA_V1 && Array.isArray(raw.nodes) && Array.isArray(raw.edges)) {
+    return { meta: projectMeta(raw, raw.meta || {}), nodes: raw.nodes, edges: normalizeFlowEdges(raw.edges) };
   }
   if (Array.isArray(raw?.nodes) && Array.isArray(raw?.links)) {
-    const nodes = raw.nodes.map(legacyNodeToFlow);
+    const meta = projectMeta(raw, raw.meta || {});
+    const nodes = raw.nodes.map((node) => legacyNodeToFlow(node, meta.customMaterials));
     (raw.zones || []).forEach((z) => nodes.unshift({
       id: z.id,
       type: 'zone',
       position: { x: Number(z.x || 0), y: Number(z.y || 0) },
       style: { width: Number(z.w || 500), height: Number(z.h || 300) },
-      data: { label: z.label || 'ZONE', description: z.description || '' },
+      data: { label: z.label || 'ZONE', description: z.description || '', lineColor: z.lineColor || '#38bdf8', lineStyle: z.lineStyle || 'dashed', lineWidth: z.lineWidth || 2, fillColor: z.fillColor || '#0ea5e90b' },
       zIndex: -10,
     }));
     (raw.notes || []).forEach((n) => nodes.push({
@@ -127,12 +168,12 @@ export function normalizeProject(raw) {
       target: l.to,
       sourceHandle: l.fromPort === 'auto' ? undefined : l.fromPort,
       targetHandle: l.toPort === 'auto' ? undefined : l.toPort,
-      type: 'smoothstep',
+      type: 'editable',
       label: l.label || l.id,
       style: { stroke: l.lineColor || '#2563eb', strokeWidth: Number(l.lineWidth || 2.5) },
-      data: { medium: l.medium || '', service: l.service || '', status: l.status || 'Connected', sourceRef: l.sourceRef || '', vertices: l.vertices || [], lineStyle: l.lineStyle || 'solid' },
+      data: { medium: l.medium || '', service: l.service || '', status: l.status || 'Connected', sourceRef: l.sourceRef || '', vertices: l.vertices || [], lineStyle: l.lineStyle || 'solid', lineColor: l.lineColor || '#2563eb', lineWidth: Number(l.lineWidth || 2.5) },
     }));
-    return { meta: raw.meta || {}, nodes, edges };
+    return { meta, nodes, edges };
   }
   throw new Error('Unsupported block diagram project format.');
 }
@@ -181,7 +222,11 @@ export function registerRows(nodes, edges) {
 export function rowsToCsv(rows) {
   const headers = ['Record ID','Type','Tag / Link','Description','From','To','Medium','Signal / Service','Status','Subsystem','Category','Material ID','CAD Layer','Source Reference'];
   const keys = ['id','type','tag','description','from','to','medium','service','status','subsystem','category','materialId','layer','sourceRef'];
-  const quote = (v) => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+  const quote = (v) => {
+    const value = String(v ?? '');
+    const safeValue = /^[\s\uFEFF]*[=+\-@]/.test(value) ? "'" + value : value;
+    return '"' + safeValue.replaceAll('"', '""') + '"';
+  };
   return [headers.map(quote).join(','), ...rows.map((r) => keys.map((k) => quote(r[k])).join(','))].join('\r\n');
 }
 

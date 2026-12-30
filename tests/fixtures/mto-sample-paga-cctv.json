@@ -1,0 +1,46 @@
+{
+  "calibration": { "pixelsPerUnit": 50, "unit": "m" },
+  "libraryRef": { "libraryId": "ultimate-mto-telecom", "revision": 3 },
+  "tagConvention": { "project": "HEC", "uppercase": true, "returnSuffix": "RET" },
+  "projectZones": ["PAGA", "PCCTV"],
+  "wbsZones": [
+    {
+      "id": "wbs-1",
+      "name": "Process Area",
+      "points": [
+        { "x": 0, "y": 0 },
+        { "x": 500, "y": 0 },
+        { "x": 500, "y": 300 },
+        { "x": 0, "y": 300 }
+      ]
+    }
+  ],
+  "materials": [
+    { "key": "PAGA.SPK.WALL-6W-A", "name": "PAGA LOUDSPEAKER - WALL/STRUCTURE MOUNTED \"A\" (6W)", "type": "point", "unit": "pcs", "color": "#eab308" },
+    { "key": "PCCTV.CAM.DOME-OUTDOOR", "name": "SECURITY WEATHER PROOF OUTDOOR DOME CAMERA", "type": "point", "unit": "pcs", "color": "#14b8a6" },
+    { "key": "PAGA.CBL.TRUNK-2P12AWG", "name": "PAGA Speaker Trunk Cable - 2P-12AWG - OD 12.5 mm", "type": "path", "unit": "m", "color": "#F59E0B", "slack": 1, "waste": 5 }
+  ],
+  "routeSegments": [
+    { "id": "rs-1", "points": [{ "x": 50, "y": 50 }, { "x": 250, "y": 50 }], "containmentType": "Tray", "routeClass": "Telecom" }
+  ],
+  "takeoffs": [
+    { "id": "tp-1", "type": "point", "materialKey": "PAGA.SPK.WALL-6W-A", "x": 50, "y": 50, "quantity": 1, "metadata": { "tagName": "HEC-PAGA-001" } },
+    { "id": "tp-2", "type": "point", "materialKey": "PCCTV.CAM.DOME-OUTDOOR", "x": 250, "y": 50, "quantity": 1, "metadata": { "tagName": "HEC-PCCTV-001" } },
+    {
+      "id": "tk-1",
+      "type": "path",
+      "materialKey": "PAGA.CBL.TRUNK-2P12AWG",
+      "points": [{ "x": 50, "y": 50 }, { "x": 250, "y": 50 }],
+      "linkedFromId": "tp-1",
+      "linkedToId": "tp-2",
+      "physicalValue": 4.123456789,
+      "routeAllowanceLength": 2.5,
+      "routeVerticalLength": 3.2,
+      "panelCircuit": "PNL-01/C3",
+      "subcircuitId": "SC-1",
+      "loopReturn": true,
+      "cableOuterDiameterMm": 12.5,
+      "metadata": { "tagName": "HEC-PAGA-001-PCCTV-001-CBL-01" }
+    }
+  ]
+}

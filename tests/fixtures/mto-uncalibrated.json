@@ -1,0 +1,20 @@
+{
+  "calibration": { "pixelsPerUnit": 0, "unit": "px" },
+  "libraryRef": { "libraryId": "ultimate-mto-telecom", "revision": 3 },
+  "projectZones": [],
+  "wbsZones": [],
+  "materials": [
+    { "key": "SCS.CBL.CAT6A-UTP", "name": "Cat 6A UTP Horizontal Cable", "type": "path", "unit": "m", "color": "#3b82f6", "slack": 3, "waste": 10 }
+  ],
+  "routeSegments": [],
+  "takeoffs": [
+    {
+      "id": "tk-1",
+      "type": "path",
+      "materialKey": "SCS.CBL.CAT6A-UTP",
+      "points": [{ "x": 0, "y": 0 }, { "x": 120, "y": 0 }],
+      "physicalValue": 0,
+      "metadata": {}
+    }
+  ]
+}

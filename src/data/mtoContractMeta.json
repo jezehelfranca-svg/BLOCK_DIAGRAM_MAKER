@@ -1,0 +1,13 @@
+{
+  "sourceRepo": "jezehelfranca-svg/Ultimate-MTO-app",
+  "sourceCommit": "f26d1577fabb12887cef519aca22e6152d3210d7",
+  "libraryPath": "library/core.json",
+  "librarySha256": "8f9b71ca00c8a87f6d26df4a89bd46d637901f8cd8b736566fa8b881790f43ac",
+  "libraryId": "ultimate-mto-telecom",
+  "revision": 3,
+  "d24CableScheduleHeaders": ["Cable No.", "From", "To", "Cable Type", "OD (mm)", "Route", "Qty"],
+  "cardinalRounding": {
+    "epsilon": 1e-9,
+    "hundredthFields": ["cableOdMm", "fillPct", "boreAreaMm2", "containmentAreaMm2", "concreteVolumeM3"]
+  }
+}
