@@ -16,6 +16,7 @@ import { resolveElementStatus, STATUS_STYLES } from '../core/status.js';
 import {
   spliceTarget, connectionMatches, elementMatches, pointAlong,
 } from '../core/splice.js';
+import { isLineOnly } from '../core/lineOnly.js';
 import { calloutSize, placeEdgeLabels } from './labelPlacement.js';
 
 /** ISO 216 sheet sizes in millimetres (paper sizes in flow units live in projection.PAPER_SIZES). */
@@ -37,6 +38,9 @@ export const DEFAULT_FILE_STEM = 'Telecom_Block_Diagram';
 export const SPLICE = Object.freeze({
   size: 10, inset: 22, pitch: 14, fill: '#facc15', stroke: '#a16207',
 });
+
+/** Steps smaller than this beside a line-only route are drawn flat. */
+const JOG = 16;
 
 // ---------------------------------------------------------------------------
 // Small shared helpers
@@ -153,6 +157,8 @@ function facing(box, other) {
 
 function resolveAnchor(node, handleId, otherBox) {
   const { box } = node;
+  // A line-only route has no card: every cable meets at its centre.
+  if (node.kind === 'junction') return anchorOn(box, LOOSE[facing(box, otherBox)][0], 0);
   if (node.kind === 'opc') return handleId === 'out' ? anchorOn(box, 'right', 0.5) : anchorOn(box, 'left', 0.5);
   const loose = LOOSE[handleId];
   if (loose) return anchorOn(box, loose[0], loose[1]);
@@ -201,6 +207,7 @@ export function buildSheetScene(project, sheetId, catalogMap, { legend: withLege
   const elements = [];
   const opcs = [];
   const notes = [];
+  const junctions = [];
   const nodeIndex = new Map();
 
   for (const node of flow.nodes) {
@@ -226,6 +233,16 @@ export function buildSheetScene(project, sheetId, catalogMap, { legend: withLege
       const box = {
         x, y, w: Math.max(1, fin(node.width, NODE_SIZE.w)), h: Math.max(1, fin(node.height, NODE_SIZE.h)),
       };
+      if (isLineOnly({ metadata: d.metadata })) {
+        const tag = textOf(d.tag) || 'UNTAGGED';
+        junctions.push({ id: node.id, tag, ...box });
+        nodeIndex.set(node.id, { kind: 'junction', box: { x: x + box.w / 2, y: y + box.h / 2, w: 0, h: 0 }, portAnchors: new Map() });
+        // The name sits at the foot of the space the card took, clear of the line through its middle.
+        notes.push({
+          id: `${node.id}:name`, kind: 'text', text: textOf(d.description) || tag, x, y: y + box.h - 14, fontSize: 9, bold: true, color: '#111827',
+        });
+        continue;
+      }
       const element = {
         id: node.id,
         tag: textOf(d.tag) || 'UNTAGGED',
@@ -279,6 +296,18 @@ export function buildSheetScene(project, sheetId, catalogMap, { legend: withLege
     }
   }
 
+  // A line-only route slides onto the level of a neighbour facing it, so the cable runs straight in.
+  for (const j of junctions) {
+    const point = nodeIndex.get(j.id).box;
+    // Cables ending here go first: that is the side a reader follows into the route.
+    for (const edge of [...flow.edges.filter((e) => e.target === j.id), ...flow.edges.filter((e) => e.source === j.id)]) {
+      const other = nodeIndex.get(edge.target === j.id ? edge.source : edge.target);
+      if (!other || other.kind === 'junction') continue;
+      const next = centerOf(other.box);
+      if (Math.abs(next.x - point.x) >= Math.abs(next.y - point.y) && Math.abs(next.y - point.y) <= j.h / 2) { point.y = next.y; break; }
+    }
+  }
+
   // ---- edges: identical routing rules to SchematicEdge ------------------------------------------------------
   const routed = [];
   for (const edge of flow.edges) {
@@ -287,7 +316,11 @@ export function buildSheetScene(project, sheetId, catalogMap, { legend: withLege
     if (!s || !t) continue;
     const from = resolveAnchor(s, edge.sourceHandle, t.box);
     const to = resolveAnchor(t, edge.targetHandle, s.box);
-    const vertices = Array.isArray(edge.data?.vertices) ? edge.data.vertices : [];
+    let vertices = Array.isArray(edge.data?.vertices) ? edge.data.vertices : [];
+    // Bends drawn for the old card edge would leave a small step beside a line-only route: level them.
+    for (const end of [s, t]) {
+      if (end.kind === 'junction') vertices = vertices.map((v) => (Math.abs(v.y - end.box.y) <= JOG ? { x: v.x, y: end.box.y } : v));
+    }
     const a = { x: from.x, y: from.y };
     const b = { x: to.x, y: to.y };
     const points = vertices.length
@@ -295,13 +328,13 @@ export function buildSheetScene(project, sheetId, catalogMap, { legend: withLege
       : buildOrthogonalWaypoints(a, b, from.pos, to.pos);
     if (points.length < 2) continue;
     routed.push({
-      id: edge.id, source: edge.source, target: edge.target, points, edge,
+      id: edge.id, source: edge.source, target: edge.target, points, edge, noArrow: t.kind === 'junction',
     });
   }
   const { jumpers } = computeLineJumpers(routed.map((r) => ({
     id: r.id, points: r.points, source: r.source, target: r.target,
   })));
-  const edges = routed.map(({ id, source, target, points, edge }) => {
+  const edges = routed.map(({ id, source, target, points, edge, noArrow }) => {
     const data = edge.data || {};
     const conn = connById.get(data.connectionId);
     const length = conn?.mtoLink ? roundUpWhole(conn.mtoLink.physicalLengthM) : null; // whole metres, rounded up once, here
@@ -313,6 +346,7 @@ export function buildSheetScene(project, sheetId, catalogMap, { legend: withLege
       points,
       jumpers: jumpers.get(id) || [],
       opc: !!data.opc,
+      noArrow,
       tag: textOf(edge.label),
       spec: textOf(data.cableType || data.medium),
       lengthLabel: length === null ? '' : `${length} m`,
@@ -450,6 +484,7 @@ export function buildSheetScene(project, sheetId, catalogMap, { legend: withLege
     frame,
     zones,
     elements,
+    junctions,
     edges,
     splices,
     legend,

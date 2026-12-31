@@ -147,7 +147,8 @@ export function buildPlacedMtoProject(project, {
     pageExtent.h = Math.max(pageExtent.h, scene.paper.h / pl.k);
 
     const cardId = new Map(); // element id -> takeoff id on this sheet
-    for (const el of scene.elements) {
+    // Line-only routes have no card on the sheet but keep their takeoff, so cables stay linked in the MTO file.
+    for (const el of [...scene.elements, ...scene.junctions]) {
       const dbEl = elById.get(el.id);
       if (!dbEl) continue;
       const md0 = isObj(dbEl.metadata?.mtoMetadata) ? dbEl.metadata.mtoMetadata : {};

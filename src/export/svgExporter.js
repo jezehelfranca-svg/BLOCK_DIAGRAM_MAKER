@@ -181,7 +181,7 @@ function renderEdge(e, t) {
   out.push(`<path${attrs({
     d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-dasharray': dash,
   })}/>`);
-  out.push(arrowHead(e.points, color));
+  if (!e.noArrow) out.push(arrowHead(e.points, color));
   out.push('</g>');
   return out.join('');
 }

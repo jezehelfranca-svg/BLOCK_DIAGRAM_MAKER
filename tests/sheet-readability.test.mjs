@@ -9,6 +9,7 @@ import { exportSheetToSvg } from '../src/export/svgExporter.js';
 import { exportProjectToPdf } from '../src/export/pdfExporter.js';
 import { exportProjectToDxf } from '../src/export/dxfExporter.js';
 import { validateProject } from '../src/core/validation.js';
+import { buildPlacedMtoProject } from '../src/mto/placedExporter.js';
 
 // ---------------------------------------------------------------------------
 // Fixture: three cards in a row, the first two joined by two cables that share the same run, plus closures
@@ -239,4 +240,28 @@ test('validation: a closure drawn on its cable is not reported as orphaned or un
   assert.deepEqual(about('SC1'), []);
   assert.deepEqual(about('SC2'), []);
   assert.ok(about('SC3').includes('ORPHAN_ELEMENT'), 'a closure whose cable does not exist still is');
+});
+
+test('a route corridor is drawn as the line only, and drawAs brings the card back', () => {
+  const project = createEmptyProject({ project: 'P', documentNo: 'D-1', title: 'T' });
+  const sheet = project.sheets[0];
+  project.db.elements.push(
+    { id: 'A', tag: 'A-001', description: 'Head end', metadata: {} },
+    { id: 'R', tag: 'RTE-001', description: 'Common Pipe Rack', metadata: { nodeKind: 'ROUTE_CORRIDOR' } },
+  );
+  project.db.connections.push({ id: 'C', tag: 'FOC-001', fromElementId: 'A', toElementId: 'R', metadata: {} });
+  sheet.elementLayouts.A = { x: 100, y: 100, width: 200, height: 100 };
+  sheet.elementLayouts.R = { x: 600, y: 110, width: 200, height: 100 };
+  const scene = buildSheetScene(project, sheet.id);
+  assert.deepEqual(scene.elements.map((e) => e.tag), ['A-001']);
+  assert.deepEqual(scene.junctions.map((e) => e.tag), ['RTE-001']);
+  assert.deepEqual(scene.edges[0].points.at(-1), { x: 700, y: 150 }, 'the cable runs straight to the middle of the route');
+  assert.equal(scene.edges[0].noArrow, true);
+  assert.ok(scene.notes.some((n) => n.text === 'Common Pipe Rack'), 'the name stays on the line');
+  const svg = exportSheetToSvg(project, sheet.id);
+  assert.ok(!svg.includes('RTE-001</text>'));
+  assert.equal(buildPlacedMtoProject(project, {}).stats.paths, 1, 'the MTO file keeps the route and its cable');
+
+  project.db.elements[1].metadata.drawAs = 'card';
+  assert.deepEqual(buildSheetScene(project, sheet.id).elements.map((e) => e.tag), ['A-001', 'RTE-001']);
 });

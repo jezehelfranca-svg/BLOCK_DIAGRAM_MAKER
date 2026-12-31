@@ -1,3 +1,4 @@
+import { isLineOnly } from '../core/lineOnly.js';
 import { useState } from 'react';
 import { getDefaultPortsForElement, getPortUtilization } from '../core/ports.js';
 import { createConnection, deriveCrossSheetOpcs } from '../core/projection.js';
@@ -118,6 +119,7 @@ export default function PropertiesInspector({
           <Field commitOnBlur label="Mounting Elevation (m)" type="number" value={el.elevationM ?? ''} onChange={(v) => { if (isNumberText(v)) set({ elevationM: numberOrNull(v) }); }} />
           <Field commitOnBlur label="Power (W)" type="number" value={el.powerW ?? ''} onChange={(v) => { if (isNumberText(v)) set({ powerW: numberOrNull(v) }); }} />
           <Field commitOnBlur label="WBS / Zone" value={el.metadata?.wbs ?? ''} onChange={(v) => commit((d) => { const e = d.db.elements.find((x) => x.id === el.id); if (e) e.metadata = { ...e.metadata, wbs: v }; })} />
+          <label className="field check"><input type="checkbox" checked={isLineOnly(el)} onChange={(e) => { const drawAs = e.target.checked ? 'line' : 'card'; commit((d) => { const x = d.db.elements.find((i) => i.id === el.id); if (x) x.metadata = { ...x.metadata, drawAs }; }); }} /> Draw as a line only (no symbol)</label>
           <Field commitOnBlur label="Source Reference" value={el.sourceRef} onChange={(v) => commit((d) => { const e = d.db.elements.find((x) => x.id === el.id); e.sourceRef = v; e.metadata.sourceRef = v; })} />
         </fieldset>
         <MtoProvenance link={el.mtoLink} kind="element" />

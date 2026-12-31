@@ -5,6 +5,7 @@
 //   sheets' `elementLayouts`; only an optional visual position `sheet.opcLayouts[opcKey]` is persisted.
 // * The transaction helpers at the bottom operate on a draft handed out by `applyTransaction`.
 
+import { isLineOnly } from './lineOnly.js';
 import { getDefaultPortsForElement } from './ports.js';
 import { generateTag, TagGenerationError } from './tags.js';
 
@@ -245,7 +246,8 @@ export function projectSheetToFlow(project, sheetId, catalogMap) {
     });
   }
 
-  // Ordinary connections: both ends are on this sheet.
+  // Ordinary connections: both ends are on this sheet. No arrowhead where a cable runs into a line-only route.
+  const lineOnly = new Set(db.elements.filter(isLineOnly).map((e) => e.id));
   for (const c of db.connections) {
     if (!placedHere.has(c.fromElementId) || !placedHere.has(c.toElementId)) continue;
     const [fromSide, toSide] = looseHandles(sheet.elementLayouts[c.fromElementId], sheet.elementLayouts[c.toElementId]);
@@ -257,6 +259,7 @@ export function projectSheetToFlow(project, sheetId, catalogMap) {
       targetHandle: c.toPortId ?? toSide,
       label: c.tag,
       ...EDGE_DEFAULTS(c),
+      ...(lineOnly.has(c.toElementId) ? { markerEnd: undefined } : {}),
       data: edgeData(c, clone(sheet.edgeWaypoints[c.id] || [])),
     });
   }
