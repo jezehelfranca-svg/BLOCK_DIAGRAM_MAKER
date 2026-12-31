@@ -8,6 +8,7 @@ export const MTO_PREFIX = 'MTO:';
 const LIBRARY_KEYS = new Set((coreLibrary.materials || []).map((m) => m.key));
 
 const clone = (v) => (v === undefined ? v : structuredClone(v));
+const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const normalise = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
 
 // ---------------------------------------------------------------------------
@@ -68,9 +69,12 @@ export function customMaterialFromMto(material) {
 // Records
 // ---------------------------------------------------------------------------
 /** Fully-shaped db element (matches schema.normalizeElement output) from a parsed MTO point. */
-export function elementFromMto(me, id = me.sourceId) {
+export function elementFromMto(me, id = me.sourceId, { keepMtoMetadata = false } = {}) {
   const metadata = { mtoSourceId: me.sourceId };
   if (me.zone) metadata.zone = me.zone;
+  // Diagram facts from a logical block diagram: design status, block kind, system, WBS / CWA, closure placement.
+  for (const key of ['designStatus', 'nodeKind', 'system', 'wbs', 'cwa', 'spliceOnLink', 'atNode']) if (me[key]) metadata[key] = me[key];
+  if (keepMtoMetadata && me.mtoMetadata) metadata.mtoMetadata = clone(me.mtoMetadata);
   if (me.elevationLabel) metadata.cableEntryElevation = me.elevationLabel;
   if (me.materialKey) metadata.materialKey = me.materialKey;
   return {
@@ -81,7 +85,7 @@ export function elementFromMto(me, id = me.sourceId) {
     deviceType: 'MTO Material',
     description: me.description || '',
     quantity: me.quantity ?? 1,
-    status: 'Active',
+    status: (keepMtoMetadata && text(me.mtoMetadata?.status)) || 'Active',
     subsystem: me.subsystem || '',
     category: '',
     layer: '',
@@ -97,20 +101,22 @@ export function elementFromMto(me, id = me.sourceId) {
 }
 
 /** Fully-shaped db connection (matches schema.normalizeConnection output) from a parsed MTO path. */
-export function connectionFromMto(mc, fromElementId, toElementId, id = mc.sourceId) {
+export function connectionFromMto(mc, fromElementId, toElementId, id = mc.sourceId, { keepMtoMetadata = false } = {}) {
   const metadata = { mtoSourceId: mc.sourceId, manualRoute: mc.manualRoute === true };
+  if (mc.linkTag) metadata.linkTag = mc.linkTag;
+  if (keepMtoMetadata && mc.mtoMetadata) metadata.mtoMetadata = clone(mc.mtoMetadata);
   if (mc.materialKey) metadata.materialKey = mc.materialKey;
   if (mc.routeSegmentIds?.length) metadata.routeSegmentIds = [...mc.routeSegmentIds];
   if (mc.routeVerticalM !== null && mc.routeVerticalM !== undefined) metadata.routeVerticalM = mc.routeVerticalM;
   return {
     id,
-    tag: mc.tag || mc.sourceId,
+    tag: (keepMtoMetadata && mc.cableTag) || mc.tag || mc.sourceId,
     fromElementId,
     toElementId,
     fromPortId: null,
     toPortId: null,
-    medium: '',
-    service: '',
+    medium: keepMtoMetadata ? mc.medium || '' : '',
+    service: keepMtoMetadata ? mc.service || '' : '',
     cableType: mc.cableType || '',
     cableOdMm: mc.cableOdMm ?? null,
     cores: null,

@@ -32,6 +32,7 @@ export default function MtoCompareModal({
   const [selected, setSelected] = useState(() => new Set());
   const [placeOnSheet, setPlaceOnSheet] = useState(false);
   const [maxPerSheet, setMaxPerSheet] = useState(40);
+  const [keepDrawn, setKeepDrawn] = useState(false);
 
   const readFile = async (file) => {
     setError(''); setDiff(null); setSelected(new Set());
@@ -44,7 +45,7 @@ export default function MtoCompareModal({
 
   const importNew = () => {
     try {
-      const { project: next, warnings } = buildProjectFromMto(loaded.parsed, { maxDevicesPerSheet: Number(maxPerSheet) || 40 });
+      const { project: next, warnings } = buildProjectFromMto(loaded.parsed, { maxDevicesPerSheet: Number(maxPerSheet) || 40, placement: keepDrawn ? 'mto' : 'auto' });
       onImportNew(next, [...loaded.warnings, ...warnings]);
     } catch (e) { setError(e.message); }
   };
@@ -93,7 +94,8 @@ export default function MtoCompareModal({
           <div className="mto-option">
             <strong>A · Import as New Hybrid Diagram</strong>
             <small>Replaces the current project (undoable). Devices are grouped by zone and tiered left to right.</small>
-            <label className="mto-inline">Devices per sheet <input type="number" min="5" max="200" value={maxPerSheet} onChange={(e) => setMaxPerSheet(e.target.value)} /></label>
+            <label className="mto-inline">Devices per sheet <input type="number" min="5" max="200" value={maxPerSheet} disabled={keepDrawn} onChange={(e) => setMaxPerSheet(e.target.value)} /></label>
+            <label className="mto-inline"><input type="checkbox" checked={keepDrawn} onChange={(e) => setKeepDrawn(e.target.checked)} /> Keep the drawn positions (a block diagram drawn in the MTO app: one page per sheet)</label>
             <button type="button" onClick={importNew}>Import as New Hybrid Diagram</button>
           </div>
           <div className="mto-option">

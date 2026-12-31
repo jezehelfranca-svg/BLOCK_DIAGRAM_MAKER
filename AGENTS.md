@@ -37,6 +37,7 @@ Source of truth: `src/data/mtoCoreLibrary.json` (vendored snapshot) and `src/dat
 - Path takeoffs link endpoints with `linkedFromId` / `linkedToId`.
 - Calibration is `{ pixelsPerUnit, unit }`; `pixelsPerUnit: 0` (unit `px`) means uncalibrated and must never produce real-world lengths.
 - **D-024 / D-025 Cable Schedule CSV** headers, in order: `Cable No.`, `From`, `To`, `Cable Type`, `OD (mm)`, `Route`, `Qty`.
+- Placed export (`src/mto/placedExporter.js`) writes `physicalValue: null` and keeps a base master's drawing source, calibration, snapshots and history. Placed import (`placement: 'mto'`) is the only path that reads MTO pixel positions; the default import still ignores them.
 - Do not hand-edit `mtoCoreLibrary.json`; re-vendor from the source repo and update `librarySha256` / `sourceCommit`.
 
 ## Verification commands

@@ -11,6 +11,7 @@ import { paperOf, deriveCrossSheetOpcs, NODE_SIZE } from '../core/projection.js'
 import {
   classifyTier, elementFromMto, connectionFromMto, customMaterialFromMto, isLibraryKey,
 } from './mapping.js';
+import { buildPlacedProjectFromMto } from './placedLayout.js';
 
 const MARGIN = 80;
 const BOTTOM_RESERVE = 220; // title block
@@ -44,12 +45,17 @@ const tierCountsOf = (devices) => { const c = [0, 0, 0]; for (const d of devices
 /**
  * Build a hybrid-v2 project from a parsed MTO.
  * @param {object} parsedMto  `parsed` from parseMtoProject (a `{ parsed }` wrapper is accepted too)
- * @param {{ maxDevicesPerSheet?: number, paperSize?: string }} [options]
+ * @param {{ maxDevicesPerSheet?: number, paperSize?: string, placement?: 'auto' | 'mto', flowPerPixel?: number, meta?: object }} [options]
+ *   placement 'auto' (default): generate the layout; MTO coordinates are never read.
+ *   placement 'mto': keep the drawn layout of an MTO that holds a block diagram (one page per sheet); see placedLayout.js.
  * @returns {{ project: object, warnings: string[] }}
  */
-export function buildProjectFromMto(parsedMto, { maxDevicesPerSheet = 40, paperSize = 'A1' } = {}) {
+export function buildProjectFromMto(parsedMto, {
+  maxDevicesPerSheet = 40, paperSize = 'A1', placement = 'auto', flowPerPixel, meta,
+} = {}) {
   const mto = parsedMto?.parsed ?? parsedMto;
   if (!mto || !Array.isArray(mto.elements) || !Array.isArray(mto.connections)) throw new TypeError('buildProjectFromMto: a parsed MTO (from parseMtoProject) is required.');
+  if (placement === 'mto') return buildPlacedProjectFromMto(mto, { paperSize, flowPerPixel, meta });
   const warnings = [];
   const warn = (m) => { if (!warnings.includes(m)) warnings.push(m); };
   const maxPerSheet = Math.max(1, Math.floor(Number(maxDevicesPerSheet)) || 40);

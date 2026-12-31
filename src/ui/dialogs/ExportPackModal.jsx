@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { exportToLegacyV19 } from '../../core/schema.js';
 import { exportMtoLogicalSeedJson } from '../../mto/exporter.js';
+import { buildPlacedMtoProject } from '../../mto/placedExporter.js';
 import {
   exportEquipmentCsv, exportCableScheduleCsv, exportOpcScheduleCsv, exportBoqCsv, exportD24CableScheduleCsv,
 } from '../../export/csvExporter.js';
@@ -30,6 +31,7 @@ const CSV_KINDS = [
 const JSON_KINDS = [
   ['v2', 'Hybrid v2 Project JSON (lossless)'],
   ['seed', 'Ultimate MTO Logical Seed JSON (no coordinates, no lengths)'],
+  ['placed', 'Ultimate MTO Placed JSON (blocks and cables on MTO pages, one page per sheet)'],
   ['legacy', 'Legacy V19 JSON (lossy downgrade)'],
 ];
 
@@ -56,6 +58,9 @@ export default function ExportPackModal({
   const [csvKind, setCsvKind] = useState('equipment');
   const [jsonKind, setJsonKind] = useState('v2');
   const [acknowledged, setAcknowledged] = useState(false);
+  const [legend, setLegend] = useState(true);
+  const [baseMaster, setBaseMaster] = useState(null);
+  const [baseName, setBaseName] = useState('');
   const [error, setError] = useState('');
 
   const sheet = project.sheets.find((s) => s.id === sheetId) || project.sheets[0];
@@ -70,16 +75,16 @@ export default function ExportPackModal({
     try {
       const sheetIds = scope === 'current' ? [sheet.id] : null;
       if (format === 'svg') {
-        const files = exportAllSheetsToSvg(project, catalogById, { monochrome: mono, sheetIds });
+        const files = exportAllSheetsToSvg(project, catalogById, { monochrome: mono, sheetIds, legend });
         // Browsers throttle bursts of downloads; stagger them.
         files.forEach((file, i) => setTimeout(() => downloadBlob(file.filename, file.svg, 'image/svg+xml'), i * 300));
         onNotify?.(`Exported ${files.length} SVG sheet(s).`, 'info');
       } else if (format === 'pdf') {
-        downloadBlob(`${stem}.pdf`, exportProjectToPdf(project, catalogById, { monochrome: mono, includeSchedules }), 'application/pdf');
+        downloadBlob(`${stem}.pdf`, exportProjectToPdf(project, catalogById, { monochrome: mono, includeSchedules, legend }), 'application/pdf');
         onNotify?.('Exported vector PDF.', 'info');
       } else if (format === 'dxf') {
         const tiled = scope !== 'current';
-        downloadBlob(`${stem}${tiled ? '' : `_${fileSlug(sheet.sheetNo)}`}.dxf`, exportProjectToDxf(project, { sheetIds }), 'application/dxf');
+        downloadBlob(`${stem}${tiled ? '' : `_${fileSlug(sheet.sheetNo)}`}.dxf`, exportProjectToDxf(project, { sheetIds, legend }), 'application/dxf');
         onNotify?.(tiled ? 'Exported tiled DXF (all sheets).' : 'Exported DXF (current sheet).', 'info');
       } else if (format === 'csv') {
         const [, label, build, name] = CSV_KINDS.find(([key]) => key === csvKind);
@@ -88,6 +93,10 @@ export default function ExportPackModal({
       } else if (jsonKind === 'v2') {
         downloadBlob(`${stem}.json`, JSON.stringify(project, null, 2), 'application/json');
         onNotify?.('Exported hybrid v2 project JSON.', 'info');
+      } else if (jsonKind === 'placed') {
+        const { master, warnings, stats } = buildPlacedMtoProject(project, { baseMaster, catalogMap: catalogById });
+        downloadBlob(`${stem}_MTO_Placed.json`, JSON.stringify(master, null, 2), 'application/json');
+        onNotify?.(`Exported placed MTO file: ${stats.points} blocks, ${stats.paths} cables on ${stats.sheets} page(s).${warnings.length ? ` ${warnings.length} note(s): ${warnings[0]}` : ''}`, warnings.length ? 'warn' : 'info');
       } else if (jsonKind === 'seed') {
         downloadBlob(`${stem}_MTO_Seed.json`, exportMtoLogicalSeedJson(project), 'application/json');
         onNotify?.('Exported Ultimate MTO logical seed.', 'info');
@@ -102,6 +111,18 @@ export default function ExportPackModal({
 
   const showScope = format === 'svg' || format === 'dxf';
   const showTheme = format === 'svg' || format === 'pdf';
+  const showLegend = format === 'svg' || format === 'pdf' || format === 'dxf';
+
+  const pickBase = (file) => {
+    setError('');
+    if (!file) { setBaseMaster(null); setBaseName(''); return; }
+    file.text().then((raw) => {
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.takeoffs) || !Array.isArray(parsed.materials)) throw new Error('not an MTO project (no takeoffs[] / materials[])');
+      setBaseMaster(parsed);
+      setBaseName(file.name);
+    }).catch((e) => { setBaseMaster(null); setBaseName(''); setError(`Base MTO file rejected: ${e.message}`); });
+  };
 
   return (
     <ModalShell title="Export Pack" onClose={onClose} className="export-modal">
@@ -127,6 +148,9 @@ export default function ExportPackModal({
           <Choice name="theme" value="mono" current={theme} onChange={setTheme}>CAD monochrome (black on white)</Choice>
         </fieldset>
       )}
+      {showLegend && (
+        <label className="field check"><input type="checkbox" checked={legend} onChange={(e) => setLegend(e.target.checked)} /> Print the status and splice-closure legend on each sheet</label>
+      )}
       {format === 'pdf' && (
         <label className="field check"><input type="checkbox" checked={includeSchedules} onChange={(e) => setIncludeSchedules(e.target.checked)} /> Append Equipment Register and Cable Schedule pages</label>
       )}
@@ -141,6 +165,15 @@ export default function ExportPackModal({
           <legend>JSON flavour</legend>
           {JSON_KINDS.map(([key, label]) => <Choice key={key} name="json" value={key} current={jsonKind} onChange={(v) => { setJsonKind(v); setAcknowledged(false); }}>{label}</Choice>)}
         </fieldset>
+      )}
+      {format === 'json' && jsonKind === 'placed' && (
+        <div className="export-hint">
+          <label className="field">
+            <span>Existing MTO file to update in place (optional): keeps its drawing background, calibration, sizing and history{baseName ? ` — using ${baseName}` : ''}</span>
+            <input type="file" accept="application/json,.json" onChange={(e) => pickBase(e.target.files?.[0])} />
+          </label>
+          Without it the file opens uncalibrated with no drawing background.
+        </div>
       )}
       {format === 'json' && jsonKind === 'legacy' && legacy.warnings.length > 0 && (
         <div className="export-warnings" role="alert">
