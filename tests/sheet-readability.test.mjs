@@ -262,6 +262,11 @@ test('a route corridor is drawn as the line only, and drawAs brings the card bac
   assert.ok(!svg.includes('RTE-001</text>'));
   assert.equal(buildPlacedMtoProject(project, {}).stats.paths, 1, 'the MTO file keeps the route and its cable');
 
+  // A corridor with more than two cables is a hub and keeps its card.
+  for (const id of ['C2', 'C3']) project.db.connections.push({ id, tag: id, fromElementId: 'A', toElementId: 'R', metadata: {} });
+  assert.deepEqual(buildSheetScene(project, sheet.id).elements.map((e) => e.tag), ['A-001', 'RTE-001']);
+  project.db.connections.length = 1;
+
   project.db.elements[1].metadata.drawAs = 'card';
   assert.deepEqual(buildSheetScene(project, sheet.id).elements.map((e) => e.tag), ['A-001', 'RTE-001']);
 });

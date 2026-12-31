@@ -5,7 +5,7 @@
 //   sheets' `elementLayouts`; only an optional visual position `sheet.opcLayouts[opcKey]` is persisted.
 // * The transaction helpers at the bottom operate on a draft handed out by `applyTransaction`.
 
-import { isLineOnly } from './lineOnly.js';
+import { lineOnlyIds } from './lineOnly.js';
 import { getDefaultPortsForElement } from './ports.js';
 import { generateTag, TagGenerationError } from './tags.js';
 
@@ -205,6 +205,7 @@ export function projectSheetToFlow(project, sheetId, catalogMap) {
   }
 
   const placedHere = new Set();
+  const lineOnly = lineOnlyIds(db);
   for (const el of db.elements) {
     const layout = sheet.elementLayouts[el.id];
     if (!layout) continue;
@@ -230,6 +231,7 @@ export function projectSheetToFlow(project, sheetId, catalogMap) {
         mtoLink: el.mtoLink ? clone(el.mtoLink) : null,
         metadata: clone(el.metadata),
         ports: getDefaultPortsForElement(el),
+        lineOnly: lineOnly.has(el.id),
         symbol: symbolFor(el, catalogMap),
       },
     });
@@ -247,7 +249,6 @@ export function projectSheetToFlow(project, sheetId, catalogMap) {
   }
 
   // Ordinary connections: both ends are on this sheet. No arrowhead where a cable runs into a line-only route.
-  const lineOnly = new Set(db.elements.filter(isLineOnly).map((e) => e.id));
   for (const c of db.connections) {
     if (!placedHere.has(c.fromElementId) || !placedHere.has(c.toElementId)) continue;
     const [fromSide, toSide] = looseHandles(sheet.elementLayouts[c.fromElementId], sheet.elementLayouts[c.toElementId]);

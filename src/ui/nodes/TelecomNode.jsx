@@ -3,7 +3,6 @@ import { Handle, NodeResizer, Position } from '@xyflow/react';
 import { CanvasActionsContext } from './CanvasContext.js';
 import { safeSymbol } from './safeSvg.js';
 import { resolveElementStatus } from '../../core/status.js';
-import { isLineOnly } from '../../core/lineOnly.js';
 
 // The 8 loose engineering handles (any-to-any with ConnectionMode.Loose).
 export const LOOSE_HANDLES = [
@@ -35,7 +34,7 @@ function TelecomNode({ id, data, selected }) {
   const quantity = Number(data.quantity ?? 1);
   const design = useMemo(() => resolveElementStatus({ status: data.status, metadata: data.metadata }), [data.status, data.metadata]);
   const tint = design && !selected ? { background: design.fill, borderColor: design.stroke } : undefined;
-  if (isLineOnly({ metadata: data.metadata })) {
+  if (data.lineOnly) {
     return (
       <div className={`telecom-node line-only ${selected ? 'selected' : ''}`}>
         {LOOSE_HANDLES.map(([handleId, position, style]) => (

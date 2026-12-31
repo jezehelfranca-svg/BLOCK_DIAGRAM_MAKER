@@ -16,7 +16,6 @@ import { resolveElementStatus, STATUS_STYLES } from '../core/status.js';
 import {
   spliceTarget, connectionMatches, elementMatches, pointAlong,
 } from '../core/splice.js';
-import { isLineOnly } from '../core/lineOnly.js';
 import { calloutSize, placeEdgeLabels } from './labelPlacement.js';
 
 /** ISO 216 sheet sizes in millimetres (paper sizes in flow units live in projection.PAPER_SIZES). */
@@ -233,7 +232,7 @@ export function buildSheetScene(project, sheetId, catalogMap, { legend: withLege
       const box = {
         x, y, w: Math.max(1, fin(node.width, NODE_SIZE.w)), h: Math.max(1, fin(node.height, NODE_SIZE.h)),
       };
-      if (isLineOnly({ metadata: d.metadata })) {
+      if (d.lineOnly) {
         const tag = textOf(d.tag) || 'UNTAGGED';
         junctions.push({ id: node.id, tag, ...box });
         nodeIndex.set(node.id, { kind: 'junction', box: { x: x + box.w / 2, y: y + box.h / 2, w: 0, h: 0 }, portAnchors: new Map() });
